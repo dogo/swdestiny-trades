@@ -15,7 +15,7 @@ import AVFoundation
 /// frames, so processing one frame at a time is enough — no manual throttling required.
 actor CameraSession {
 
-    private nonisolated let executor = DispatchSerialQueue(label: "com.swdestiny.camera.session")
+    private let executor = DispatchSerialQueue(label: "com.swdestiny.camera.session")
 
     nonisolated var unownedExecutor: UnownedSerialExecutor {
         executor.asUnownedSerialExecutor()
@@ -41,7 +41,7 @@ actor CameraSession {
         AVCaptureDevice.authorizationStatus(for: .video)
     }
 
-    nonisolated func requestAccess() async -> Bool {
+    func requestAccess() async -> Bool {
         await AVCaptureDevice.requestAccess(for: .video)
     }
 

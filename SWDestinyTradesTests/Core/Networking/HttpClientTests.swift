@@ -356,7 +356,7 @@ struct DummyResponse: Decodable {
     let name: String
 }
 
-final nonisolated class DecodingThreadProbe: Decodable {
+final class DecodingThreadProbe: Decodable {
     let decodedOnMainThread: Bool
     var value: Int
 

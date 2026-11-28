@@ -202,7 +202,7 @@ final class CardScannerViewModel: BaseViewModel {
     }
 
     @concurrent
-    private nonisolated static func loadBundledMatcher() async -> EmbeddingCardMatcher? {
+    private static func loadBundledMatcher() async -> EmbeddingCardMatcher? {
         guard let embedder = MobileCLIPEmbedder.bundled(),
               let url = Bundle.main.url(forResource: "card-embeddings", withExtension: "swdx"),
               let entries = try? CardEmbeddingIndex.load(from: url),
