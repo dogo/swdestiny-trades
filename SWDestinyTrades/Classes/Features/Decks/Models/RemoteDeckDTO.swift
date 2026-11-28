@@ -9,7 +9,7 @@
 import Foundation
 
 nonisolated struct RemoteDeckDTO: Decodable {
-    nonisolated struct Slot: Codable {
+    struct Slot: Codable {
         let quantity: Int
         let dice: Int
     }

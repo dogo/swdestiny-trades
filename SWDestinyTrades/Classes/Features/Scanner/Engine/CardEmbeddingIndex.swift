@@ -115,7 +115,7 @@ final nonisolated class CardEmbeddingIndex: Sendable {
     }
 }
 
-nonisolated enum ScannerError: Error {
+enum ScannerError: Error {
     case embeddingFailed
     case invalidIndexData
 }
