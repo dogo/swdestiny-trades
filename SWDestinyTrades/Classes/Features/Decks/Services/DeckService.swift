@@ -27,16 +27,14 @@ final class DeckService: DeckServiceProtocol {
         let previousSave = pendingSave
         let save = Task { [client] in
             _ = await previousSave?.result
-            let endpoint = try SaveDeckEndpoint(remoteID: remoteID, deck: deck)
-            let response = try await client.request(endpoint, decode: SaveDeckResponseDTO.self)
-            guard response.success else { throw SaveDeckError.rejected(response.message) }
+            let endpoint = SaveDeckEndpoint(remoteID: remoteID, deck: deck)
+            _ = try await client.request(endpoint, decode: SaveDeckResponseDTO.self)
         }
         pendingSave = save
         try await save.value
     }
 
     func deleteDeck(remoteID: Int) async throws {
-        let response = try await client.request(DeleteDeckEndpoint(remoteID: remoteID), decode: SaveDeckResponseDTO.self)
-        guard response.success else { throw SaveDeckError.rejected(response.message) }
+        _ = try await client.request(DeleteDeckEndpoint(remoteID: remoteID), decode: Data.self)
     }
 }

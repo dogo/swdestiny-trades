@@ -27,8 +27,8 @@ enum APIError: Error, LocalizedError, Equatable {
             return "Response Unsuccessful"
         case .serverError:
             return "Server Error"
-        case .badRequest:
-            return "Bad Request"
+        case let .badRequest(data):
+            return Body(data: data)?.errorDescription ?? "Bad Request"
         case .unauthorized:
             return "Unauthorized"
         case let .keyNotFound(key, context):
@@ -39,6 +39,18 @@ enum APIError: Error, LocalizedError, Equatable {
             return "Type mismatch for type \(type) in JSON: \(context)"
         case let .dataCorrupted(context):
             return "Data found to be corrupted in JSON: \(context)"
+        }
+    }
+
+    struct Body: Decodable {
+        let error: String
+        let errorDescription: String?
+
+        init?(data: Data) {
+            let decoder = JSONDecoder()
+            decoder.keyDecodingStrategy = .convertFromSnakeCase
+            guard let decoded = try? decoder.decode(Self.self, from: data) else { return nil }
+            self = decoded
         }
     }
 

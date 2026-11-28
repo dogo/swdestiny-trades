@@ -108,6 +108,9 @@ extension HttpClient {
     // MARK: - Helper
 
     private nonisolated static func decodeData<T: Decodable & SendableMetatype>(_ data: Data, decode: T.Type) throws -> T {
+        if let data = data as? T {
+            return data
+        }
         do {
             return try JSONDecoder().decode(T.self, from: data)
         } catch let DecodingError.keyNotFound(key, context) {

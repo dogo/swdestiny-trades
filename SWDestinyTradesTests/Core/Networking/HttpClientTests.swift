@@ -42,6 +42,14 @@ final class HttpClientTests {
     }
 
     @Test
+    func request_decodingData_returnsTheRawBody() async throws {
+        setupURLProtocolMock(with: Data(), statusCode: 200)
+
+        let data = try await sut.request(endpoint, decode: Data.self)
+        #expect(data.isEmpty)
+    }
+
+    @Test
     func request_with_failure_invalidData() async {
         setupURLProtocolMock(with: nil, statusCode: 200, isHTTP: false)
 

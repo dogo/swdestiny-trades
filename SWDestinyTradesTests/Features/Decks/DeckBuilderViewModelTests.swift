@@ -6,6 +6,7 @@
 //  Copyright © 2026 Diogo Autilio. All rights reserved.
 //
 
+import Foundation
 import Testing
 
 @testable import SWDestinyTrades
@@ -191,7 +192,7 @@ final class DeckBuilderViewModelTests: BaseTestCase {
     @Test
     func removeCard_remoteDeckSaveFails_showsErrorToast() async {
         let deckService = DeckServiceMock()
-        deckService.error = SaveDeckError.rejected("Slots missing")
+        deckService.error = APIError.badRequest(Data(#"{"error":"invalid_request","error_description":"Slots missing"}"#.utf8))
         registerMock(DeckServiceProtocol.self) { deckService }
         let card = CardDTO.stub(code: "01001")
         let deck = makeDeck(cards: [card])

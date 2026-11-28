@@ -38,6 +38,12 @@ final class APIErrorTests {
     }
 
     @Test
+    func bad_request_error_description_uses_server_message() {
+        let error = APIError.badRequest(Data(#"{"error":"invalid_request","error_description":"slots must not be empty."}"#.utf8))
+        #expect(error.localizedDescription == "slots must not be empty.")
+    }
+
+    @Test
     func key_not_found_error_description() {
         let key = TestCodingKey(stringValue: "testKey")
         let error = APIError.keyNotFound(key: key, context: "missing key")

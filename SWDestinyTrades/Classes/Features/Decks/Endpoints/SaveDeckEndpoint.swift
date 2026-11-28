@@ -12,21 +12,18 @@ struct SaveDeckEndpoint: EndpointProtocol {
     let remoteID: Int
     let bodyParameters: BodyParameters?
 
-    init(remoteID: Int, deck: DeckDTO) throws {
+    init(remoteID: Int, deck: DeckDTO) {
         self.remoteID = remoteID
-        var slots: [String: RemoteDeckDTO.Slot] = [:]
+        var slots: [String: [String: Int]] = [:]
         for card in deck.list {
             let dice = card.hasDie ? card.quantity * (card.isElite ? 2 : 1) : 0
-            slots[card.code] = RemoteDeckDTO.Slot(quantity: card.quantity, dice: dice)
+            slots[card.code] = ["quantity": card.quantity, "dice": dice]
         }
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = .sortedKeys
-        let slotsJSON = try String(bytes: encoder.encode(slots), encoding: .utf8) ?? ""
         let affiliationCode = deck.list.map(\.affiliationCode).first { $0 == "hero" || $0 == "villain" } ?? "neutral"
         bodyParameters = [
             "name": deck.name,
             "affiliation_code": affiliationCode,
-            "slots": slotsJSON
+            "slots": slots
         ]
     }
 
@@ -39,7 +36,7 @@ struct SaveDeckEndpoint: EndpointProtocol {
     }
 
     var headers: HttpHeaders? {
-        ["Content-Type": "application/x-www-form-urlencoded"]
+        ["Content-Type": "application/json"]
     }
 
     var needsToken: Bool {

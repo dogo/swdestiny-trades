@@ -66,7 +66,16 @@ extension EndpointProtocol {
         var request = URLRequest(with: urlComponents.url)
         request.httpMethod = method.toString()
         request.allHTTPHeaderFields = headers
-        request.httpBody = bodyParameters?.formEncoded
+        request.httpBody = encodedBody
         return request
+    }
+
+    private var encodedBody: Data? {
+        switch headers?["Content-Type"] {
+        case "application/json":
+            return bodyParameters?.dataEncoded
+        default:
+            return bodyParameters?.formEncoded
+        }
     }
 }

@@ -107,10 +107,6 @@ final class AuthService: AuthServiceProtocol {
     }
 
     private func isInvalidGrant(_ body: Data) -> Bool {
-        (try? JSONDecoder().decode(OAuthErrorDTO.self, from: body))?.error == "invalid_grant"
+        APIError.Body(data: body)?.error == "invalid_grant"
     }
-}
-
-nonisolated struct OAuthErrorDTO: Decodable {
-    let error: String
 }
