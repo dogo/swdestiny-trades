@@ -135,6 +135,7 @@ final class AddToDeckViewModel: ListViewModel<CardDTO> {
 
                 toastQueue.enqueue(title: L10n.added, message: card.name, type: .success)
             } catch {
+                self.deck.list.removeAll { $0.id == cardCopy.id }
                 self.handleError(error)
             }
         }

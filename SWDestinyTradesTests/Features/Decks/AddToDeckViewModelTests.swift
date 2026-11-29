@@ -129,6 +129,20 @@ final class AddToDeckViewModelTests: BaseTestCase {
     }
 
     @Test
+    func addCardToDeck_remoteDeckSaveFails_removesTheCardAgain() async {
+        let deckService = DeckServiceMock()
+        deckService.error = APIError.serverError
+        registerMock(DeckServiceProtocol.self) { deckService }
+        deck.id = "arh-12"
+
+        sut.addCardToDeck(CardDTO.stub(code: "01001"))
+        await waitUntil { self.sut.toastQueue.current != nil }
+
+        #expect(deck.list.isEmpty)
+        #expect(sut.toastQueue.current?.type == .error)
+    }
+
+    @Test
     func addCardToDeck_duplicateCode_showsInfoAndDoesNotAppend() {
         deck.list = [CardDTO.stub(code: "01001")]
 

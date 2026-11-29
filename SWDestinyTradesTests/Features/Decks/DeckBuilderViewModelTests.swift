@@ -190,7 +190,7 @@ final class DeckBuilderViewModelTests: BaseTestCase {
     }
 
     @Test
-    func removeCard_remoteDeckSaveFails_showsErrorToast() async {
+    func removeCard_remoteDeckSaveFails_restoresCardAndShowsErrorToast() async {
         let deckService = DeckServiceMock()
         deckService.error = APIError.badRequest(Data(#"{"error":"invalid_request","error_description":"Slots missing"}"#.utf8))
         registerMock(DeckServiceProtocol.self) { deckService }
@@ -202,7 +202,41 @@ final class DeckBuilderViewModelTests: BaseTestCase {
         sut.removeCard(card)
         await waitUntil { sut.toastQueue.current != nil }
 
+        #expect(sut.deck.list.map(\.code) == ["01001"])
         #expect(sut.toastQueue.current?.type == .error)
         #expect(sut.toastQueue.current?.message == "Slots missing")
+    }
+
+    @Test
+    func updateCardQuantity_remoteDeckSaveFails_restoresQuantity() async {
+        let deckService = DeckServiceMock()
+        deckService.error = APIError.serverError
+        registerMock(DeckServiceProtocol.self) { deckService }
+        let card = CardDTO.stub(code: "01001", quantity: 1)
+        let deck = makeDeck(cards: [card])
+        deck.id = "arh-12"
+        let sut = makeSUT(deck: deck)
+
+        sut.updateCardQuantity(card, quantity: 2)
+        await waitUntil { sut.toastQueue.current != nil }
+
+        #expect(card.quantity == 1)
+        #expect(sut.totalCardCount == 1)
+    }
+
+    @Test
+    func updateCharacterElite_remoteDeckSaveFails_restoresEliteFlag() async {
+        let deckService = DeckServiceMock()
+        deckService.error = APIError.serverError
+        registerMock(DeckServiceProtocol.self) { deckService }
+        let card = CardDTO.stub(code: "01001", isElite: false)
+        let deck = makeDeck(cards: [card])
+        deck.id = "arh-12"
+        let sut = makeSUT(deck: deck)
+
+        sut.updateCharacterElite(card, isElite: true)
+        await waitUntil { sut.toastQueue.current != nil }
+
+        #expect(!card.isElite)
     }
 }

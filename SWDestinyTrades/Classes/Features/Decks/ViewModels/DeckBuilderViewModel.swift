@@ -99,15 +99,17 @@ final class DeckBuilderViewModel: BaseViewModel {
 
     func updateCardQuantity(_ card: CardDTO, quantity: Int) {
         Task { @MainActor in
+            let previousQuantity = card.quantity
             do {
                 try Task.checkCancellation()
 
                 card.quantity = quantity
                 try await self.persist(card)
                 self.organizeDeckIntoSections()
-            } catch is CancellationError {
-                return
             } catch {
+                card.quantity = previousQuantity
+                self.organizeDeckIntoSections()
+                guard !(error is CancellationError) else { return }
                 self.handleError(error)
             }
         }
@@ -115,15 +117,17 @@ final class DeckBuilderViewModel: BaseViewModel {
 
     func updateCharacterElite(_ card: CardDTO, isElite: Bool) {
         Task { @MainActor in
+            let previousIsElite = card.isElite
             do {
                 try Task.checkCancellation()
 
                 card.isElite = isElite
                 try await self.persist(card)
                 self.organizeDeckIntoSections()
-            } catch is CancellationError {
-                return
             } catch {
+                card.isElite = previousIsElite
+                self.organizeDeckIntoSections()
+                guard !(error is CancellationError) else { return }
                 self.handleError(error)
             }
         }
@@ -131,6 +135,7 @@ final class DeckBuilderViewModel: BaseViewModel {
 
     func removeCard(_ card: CardDTO) {
         Task { @MainActor in
+            let previousList = self.deck.list
             do {
                 try Task.checkCancellation()
 
@@ -140,9 +145,10 @@ final class DeckBuilderViewModel: BaseViewModel {
                 }
                 try await self.persist(self.deck)
                 self.organizeDeckIntoSections()
-            } catch is CancellationError {
-                return
             } catch {
+                self.deck.list = previousList
+                self.organizeDeckIntoSections()
+                guard !(error is CancellationError) else { return }
                 self.handleError(error)
             }
         }
