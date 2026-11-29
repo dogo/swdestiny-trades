@@ -50,9 +50,8 @@ actor CameraSession {
     /// Configures (once) and starts the session. Frames arrive on the background sample queue.
     func start() {
         configureIfNeeded()
-        if !captureSession.isRunning {
-            captureSession.startRunning()
-        }
+        guard isConfigured, !captureSession.isRunning else { return }
+        captureSession.startRunning()
     }
 
     func stop() {
