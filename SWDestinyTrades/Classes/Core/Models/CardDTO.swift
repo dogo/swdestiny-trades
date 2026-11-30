@@ -41,7 +41,19 @@ nonisolated class CardDTO: Decodable, Storable, Identifiable {
     var cp: Int = 0
     // Non API properties
     var quantity: Int = 1
-    var isElite: Bool = false
+    var dicePerCopy: Int = 1
+    var isElite: Bool {
+        get { dicePerCopy > 1 }
+        set { dicePerCopy = newValue ? 2 : 1 }
+    }
+
+    var maxDicePerCopy: Int {
+        max(1, points.split(separator: "/").count)
+    }
+
+    var totalDice: Int {
+        hasDie ? quantity * dicePerCopy : 0
+    }
 
     init() {}
 
@@ -76,7 +88,7 @@ nonisolated class CardDTO: Decodable, Storable, Identifiable {
         label = other.label
         cp = other.cp
         quantity = other.quantity
-        isElite = other.isElite
+        dicePerCopy = other.dicePerCopy
     }
 
     enum CodingKeys: String, CodingKey {

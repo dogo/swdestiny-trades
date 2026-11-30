@@ -12,7 +12,7 @@ struct DeckSectionView: View {
     let section: DeckSection
     let onCardTap: (CardDTO) -> Void
     let onQuantityChange: (CardDTO, Int) -> Void
-    let onEliteToggle: (CardDTO, Bool) -> Void
+    let onDiceChange: (CardDTO, Int) -> Void
     let onRemoveCard: (CardDTO) -> Void
     let onToggleCollapse: () -> Void
 
@@ -26,8 +26,8 @@ struct DeckSectionView: View {
                         onQuantityChange: { quantity in
                             onQuantityChange(card, quantity)
                         },
-                        onEliteToggle: { isElite in
-                            onEliteToggle(card, isElite)
+                        onDiceChange: { dicePerCopy in
+                            onDiceChange(card, dicePerCopy)
                         },
                         onRemove: { onRemoveCard(card) }
                     )

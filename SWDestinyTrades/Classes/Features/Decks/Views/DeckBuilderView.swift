@@ -35,7 +35,7 @@ struct DeckBuilderView: View {
                                 section: section,
                                 onCardTap: { navigateToCardDetail($0) },
                                 onQuantityChange: { viewModel.updateCardQuantity($0, quantity: $1) },
-                                onEliteToggle: { viewModel.updateCharacterElite($0, isElite: $1) },
+                                onDiceChange: { viewModel.updateCharacterDice($0, dicePerCopy: $1) },
                                 onRemoveCard: { viewModel.removeCard($0) },
                                 onToggleCollapse: { viewModel.toggleSection(section) }
                             )

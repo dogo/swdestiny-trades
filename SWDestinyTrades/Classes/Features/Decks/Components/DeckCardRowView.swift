@@ -12,26 +12,29 @@ struct DeckCardRowView: View {
     let card: CardDTO
     let onTap: () -> Void
     let onQuantityChange: (Int) -> Void
-    let onEliteToggle: (Bool) -> Void
+    let onDiceChange: (Int) -> Void
     let onRemove: () -> Void
 
     @State private var quantity: Int
-    @State private var isElite: Bool
+    @State private var dicePerCopy: Int
 
-    init(card: CardDTO, onTap: @escaping () -> Void, onQuantityChange: @escaping (Int) -> Void, onEliteToggle: @escaping (Bool) -> Void, onRemove: @escaping () -> Void) {
+    init(card: CardDTO, onTap: @escaping () -> Void, onQuantityChange: @escaping (Int) -> Void, onDiceChange: @escaping (Int) -> Void, onRemove: @escaping () -> Void) {
         self.card = card
         self.onTap = onTap
         self.onQuantityChange = onQuantityChange
-        self.onEliteToggle = onEliteToggle
+        self.onDiceChange = onDiceChange
         self.onRemove = onRemove
         _quantity = State(initialValue: card.quantity)
-        _isElite = State(initialValue: card.isElite)
+        _dicePerCopy = State(initialValue: card.dicePerCopy)
     }
 
     var body: some View {
         HStack {
             CardInfoButton(card: card, quantity: quantity, onTap: onTap)
-            DeckQuantityControl(card: card, quantity: $quantity, isElite: $isElite, onQuantityChange: onQuantityChange, onEliteToggle: onEliteToggle)
+            DeckQuantityControl(card: card, quantity: $quantity, dicePerCopy: $dicePerCopy, onQuantityChange: onQuantityChange, onDiceChange: onDiceChange)
+        }
+        .onChange(of: card.dicePerCopy) { _, newValue in
+            dicePerCopy = newValue
         }
         .padding(.vertical, 4)
         .swipeActions(edge: .trailing, allowsFullSwipe: true) {

@@ -27,7 +27,7 @@ nonisolated struct RemoteDeckDTO: Decodable {
             card.id = code
             card.code = code
             card.quantity = slot.quantity
-            card.isElite = slot.dice > slot.quantity
+            card.dicePerCopy = max(1, slot.dice / max(1, slot.quantity))
             return card
         }
         return deck

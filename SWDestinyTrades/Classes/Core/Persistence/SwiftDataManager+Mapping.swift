@@ -52,6 +52,7 @@ extension SwiftDataManager {
         card.cp = dto.cp
         card.quantity = dto.quantity
         card.isElite = dto.isElite
+        card.dicePerCopy = dto.dicePerCopy
         card.dieFaces = dto.dieFaces
     }
 
@@ -135,7 +136,8 @@ extension SwiftDataManager {
         dto.label = stored.label
         dto.cp = stored.cp
         dto.quantity = stored.quantity
-        dto.isElite = stored.isElite
+        // Older stores only recorded whether a character was elite.
+        dto.dicePerCopy = stored.dicePerCopy ?? (stored.isElite ? 2 : 1)
         dto.dieFaces = stored.dieFaces
         return dto
     }

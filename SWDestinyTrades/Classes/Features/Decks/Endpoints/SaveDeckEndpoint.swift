@@ -16,8 +16,7 @@ struct SaveDeckEndpoint: EndpointProtocol {
         self.remoteID = remoteID
         var slots: [String: [String: Int]] = [:]
         for card in deck.list {
-            let dice = card.hasDie ? card.quantity * (card.isElite ? 2 : 1) : 0
-            slots[card.code] = ["quantity": card.quantity, "dice": dice]
+            slots[card.code] = ["quantity": card.quantity, "dice": card.totalDice]
         }
         let affiliationCode = deck.list.map(\.affiliationCode).first { $0 == "hero" || $0 == "villain" } ?? "neutral"
         bodyParameters = [

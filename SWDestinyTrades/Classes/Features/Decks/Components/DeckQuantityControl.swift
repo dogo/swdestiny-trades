@@ -11,14 +11,14 @@ import SwiftUI
 struct DeckQuantityControl: View {
     let card: CardDTO
     @Binding var quantity: Int
-    @Binding var isElite: Bool
+    @Binding var dicePerCopy: Int
     let onQuantityChange: (Int) -> Void
-    let onEliteToggle: (Bool) -> Void
+    let onDiceChange: (Int) -> Void
 
     var body: some View {
         if card.typeCode == "character", card.isUnique {
-            EliteToggleButton(isElite: $isElite) { newValue in
-                onEliteToggle(newValue)
+            EliteToggleButton(dicePerCopy: $dicePerCopy, maxDicePerCopy: card.maxDicePerCopy) { newValue in
+                onDiceChange(newValue)
             }
         } else if !(card.typeCode == "character" && card.isUnique), card.typeCode != "battlefield" {
             Stepper(L10n.quantity, value: $quantity, in: 1 ... card.deckLimit) { isEditing in

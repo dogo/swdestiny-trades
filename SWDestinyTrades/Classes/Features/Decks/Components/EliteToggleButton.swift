@@ -9,25 +9,27 @@
 import SwiftUI
 
 struct EliteToggleButton: View {
-    @Binding var isElite: Bool
-    let onToggle: (Bool) -> Void
+    @Binding var dicePerCopy: Int
+    let maxDicePerCopy: Int
+    let onToggle: (Int) -> Void
 
     var body: some View {
         Button {
-            isElite.toggle()
-            onToggle(isElite)
+            dicePerCopy = dicePerCopy < maxDicePerCopy ? dicePerCopy + 1 : 1
+            onToggle(dicePerCopy)
         } label: {
-            Text(isElite ? L10n.elite : L10n.nonElite)
+            Text(dicePerCopy > 1 ? "\(L10n.elite) (\(dicePerCopy))" : L10n.nonElite)
                 .font(.caption)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
                 .background(
                     RoundedRectangle(cornerRadius: 15)
-                        .fill(isElite ? Color.primary : Color.clear)
+                        .fill(dicePerCopy > 1 ? Color.primary : Color.clear)
                         .stroke(Color.primary, lineWidth: 1)
                 )
-                .foregroundStyle(isElite ? Color(.systemBackground) : Color.primary)
+                .foregroundStyle(dicePerCopy > 1 ? Color(.systemBackground) : Color.primary)
         }
         .buttonStyle(.plain)
+        .disabled(maxDicePerCopy < 2)
     }
 }

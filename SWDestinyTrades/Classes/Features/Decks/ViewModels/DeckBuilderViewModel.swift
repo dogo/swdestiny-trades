@@ -115,17 +115,18 @@ final class DeckBuilderViewModel: BaseViewModel {
         }
     }
 
-    func updateCharacterElite(_ card: CardDTO, isElite: Bool) {
+    func updateCharacterDice(_ card: CardDTO, dicePerCopy: Int) {
+        guard (1 ... card.maxDicePerCopy).contains(dicePerCopy) else { return }
         Task { @MainActor in
-            let previousIsElite = card.isElite
+            let previousDicePerCopy = card.dicePerCopy
             do {
                 try Task.checkCancellation()
 
-                card.isElite = isElite
+                card.dicePerCopy = dicePerCopy
                 try await self.persist(card)
                 self.organizeDeckIntoSections()
             } catch {
-                card.isElite = previousIsElite
+                card.dicePerCopy = previousDicePerCopy
                 self.organizeDeckIntoSections()
                 guard !(error is CancellationError) else { return }
                 self.handleError(error)
@@ -183,7 +184,8 @@ final class DeckBuilderViewModel: BaseViewModel {
         for section in deckSections {
             deckText.append(String(format: "%@ (%d)\n", section.name, section.cards.count))
             for card in section.cards {
-                deckText.append(String(format: "%d %@\n", card.quantity, card.name))
+                let count = card.typeCode == "character" && card.isUnique ? card.dicePerCopy : card.quantity
+                deckText.append(String(format: "%d %@\n", count, card.name))
             }
             deckText.append("\n")
         }

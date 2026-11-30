@@ -66,6 +66,31 @@ final class SwiftDataManagerTests {
     }
 
     @Test
+    func saveDeck_preservesThreeDice() async throws {
+        let card = CardDTO.stub(points: "14/18/22")
+        card.dicePerCopy = 3
+        let deck = DeckDTO.stub(cards: [card])
+
+        try await sut.save(object: deck, update: .all)
+        let result = await sut.fetchByKey(DeckDTO.self, key: deck.id)
+        let fetched = try #require(result?.list.first)
+
+        #expect(fetched.dicePerCopy == 3)
+        #expect(fetched.totalDice == 3)
+        #expect(fetched.quantity == 1)
+    }
+
+    @Test(arguments: [false, true])
+    func cardDTO_legacyEliteFlag_preservesOldDiceCount(isElite: Bool) {
+        let stored = CardSD(id: "legacy", isElite: isElite)
+
+        let card = sut.cardDTO(from: stored)
+
+        #expect(stored.dicePerCopy == nil)
+        #expect(card.dicePerCopy == (isElite ? 2 : 1))
+    }
+
+    @Test
     func fetch_returnsAllSavedCards() async throws {
         try await sut.save(object: CardDTO.stub(code: "01001"), update: .all)
         try await sut.save(object: CardDTO.stub(code: "01002"), update: .all)

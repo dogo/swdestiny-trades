@@ -87,4 +87,23 @@ final class DeckServiceTests {
         #expect(client.lastRequest?.httpMethod == "DELETE")
         #expect(client.lastRequest?.url?.path == "/api/deck/delete/12")
     }
+
+    @Test(arguments: [1, 2, 3])
+    func retrieveAndSaveDeck_preservesCharacterDice(dice: Int) async throws {
+        client.stub = [RemoteDeckDTO(id: 12, name: "Din", slots: ["din": .init(quantity: 1, dice: dice)])]
+        let deck = try #require(try await sut.retrieveDecks().first)
+        let card = try #require(deck.list.first)
+        card.hasDie = true
+        card.typeCode = "character"
+        card.isUnique = true
+        card.points = "14/18/22"
+        client.stub = try JSONDecoder().decode(SaveDeckResponseDTO.self, from: Data(#"{"id":12}"#.utf8))
+
+        try await sut.saveDeck(deck, remoteID: 12)
+
+        let body = try #require(client.lastRequest?.httpBody)
+        let json = try #require(try JSONSerialization.jsonObject(with: body) as? [String: Any])
+        let slots = try #require(json["slots"] as? [String: [String: Int]])
+        #expect(slots["din"] == ["quantity": 1, "dice": dice])
+    }
 }

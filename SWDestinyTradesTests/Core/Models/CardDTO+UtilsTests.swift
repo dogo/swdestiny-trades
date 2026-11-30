@@ -14,6 +14,24 @@ import Testing
 @MainActor
 final class CardDTOTests {
 
+    @Test(arguments: ["10", "12/15", "14/18/22"])
+    func diceTiers_followPointOptions(points: String) {
+        let card = CardDTO.stub(points: points)
+
+        #expect(card.maxDicePerCopy == points.split(separator: "/").count)
+    }
+
+    @Test
+    func copying_preservesThreeDice() {
+        let card = CardDTO.stub(points: "14/18/22")
+        card.dicePerCopy = 3
+
+        let copy = CardDTO(copying: card)
+
+        #expect(copy.dicePerCopy == 3)
+        #expect(copy.totalDice == 3)
+    }
+
     @Test
     func test_factionColor() {
         let testCases: [(factionCode: String, expectedColor: Color)] = [

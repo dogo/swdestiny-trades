@@ -161,15 +161,15 @@ final class DeckBuilderViewModelTests: BaseTestCase {
         #expect(sut.totalCardCount == 4)
     }
 
-    @Test
-    func updateCharacterElite_persistsEliteFlag() async {
-        let card = CardDTO.stub(code: "01001", isElite: false)
+    @Test(arguments: [1, 2, 3])
+    func updateCharacterDice_persistsSelectedTier(dicePerCopy: Int) async {
+        let card = CardDTO.stub(code: "01001", points: "14/18/22")
         let sut = makeSUT(deck: makeDeck(cards: [card]))
 
-        sut.updateCharacterElite(card, isElite: true)
-        await waitUntil { card.isElite }
+        sut.updateCharacterDice(card, dicePerCopy: dicePerCopy)
+        await waitUntil { card.dicePerCopy == dicePerCopy }
 
-        #expect(card.isElite)
+        #expect(card.dicePerCopy == dicePerCopy)
     }
 
     // MARK: - Remote decks
@@ -225,18 +225,42 @@ final class DeckBuilderViewModelTests: BaseTestCase {
     }
 
     @Test
-    func updateCharacterElite_remoteDeckSaveFails_restoresEliteFlag() async {
+    func updateCharacterDice_remoteDeckSaveFails_restoresThreeDice() async {
         let deckService = DeckServiceMock()
         deckService.error = APIError.serverError
         registerMock(DeckServiceProtocol.self) { deckService }
-        let card = CardDTO.stub(code: "01001", isElite: false)
+        let card = CardDTO.stub(code: "01001", points: "14/18/22")
+        card.dicePerCopy = 3
         let deck = makeDeck(cards: [card])
         deck.id = "arh-12"
         let sut = makeSUT(deck: deck)
 
-        sut.updateCharacterElite(card, isElite: true)
+        sut.updateCharacterDice(card, dicePerCopy: 1)
         await waitUntil { sut.toastQueue.current != nil }
 
-        #expect(!card.isElite)
+        #expect(card.dicePerCopy == 3)
+    }
+
+    @Test
+    func updateCharacterDice_rejectsUnavailableTier() {
+        let card = CardDTO.stub(points: "12/15")
+        let sut = makeSUT(deck: makeDeck(cards: [card]))
+
+        sut.updateCharacterDice(card, dicePerCopy: 3)
+
+        #expect(card.dicePerCopy == 1)
+    }
+
+    @Test
+    func prepareShareText_preservesThreeDiceWithoutChangingCardCounts() {
+        let card = CardDTO.stub(name: "Din Djarin", points: "14/18/22")
+        card.dicePerCopy = 3
+        let sut = makeSUT(deck: makeDeck(cards: [card]))
+
+        sut.prepareShareText()
+
+        #expect(sut.shareText?.contains("3 Din Djarin") == true)
+        #expect(sut.totalCardCount == 1)
+        #expect(sut.uniqueCardCount == 1)
     }
 }

@@ -42,7 +42,7 @@ final class DeckGraphViewModel: BaseViewModel {
                 typeCode: card.typeCode,
                 cost: card.cost,
                 quantity: card.quantity,
-                dice: card.quantity * (card.isElite ? 2 : 1),
+                dice: card.totalDice,
                 dieFaces: Array(card.dieFaces)
             )
         }

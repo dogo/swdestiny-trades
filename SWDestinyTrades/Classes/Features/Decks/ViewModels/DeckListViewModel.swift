@@ -134,10 +134,10 @@ final class DeckListViewModel: ListViewModel<DeckListItem> {
                 let copy = CardDTO(copying: card)
                 if copy.typeCode == "character", copy.isUnique, slot.quantity > 1 {
                     copy.quantity = 1
-                    copy.isElite = true
+                    copy.dicePerCopy = max(slot.quantity, slot.dicePerCopy)
                 } else {
                     copy.quantity = slot.quantity
-                    copy.isElite = slot.isElite
+                    copy.dicePerCopy = slot.dicePerCopy
                 }
                 return copy
             }

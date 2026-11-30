@@ -124,6 +124,28 @@ final class DeckGraphViewModelTests: BaseTestCase {
 
     // MARK: - Chart helpers
 
+    @Test(arguments: [1, 2, 3])
+    func generateGraphData_countsEveryCharacterDieInAllRadarSeries(dicePerCopy: Int) async {
+        let character = card(type: "character", cost: 0, quantity: 1, dieFaces: ["1MD", "2MD", "+1MD", "1Sh", "-", "-"])
+        character.dicePerCopy = dicePerCopy
+        let sut = await makeSUT(cards: [character])
+
+        #expect(sut.diceFaceData[0] == [3 * dicePerCopy, 0, 0, 0, 0, 0, dicePerCopy, 0, 0, 0, 2 * dicePerCopy])
+        #expect(sut.diceFaceData[1] == [2 * dicePerCopy, 0, 0, 0, 0, 0, dicePerCopy, 0, 0, 0, 2 * dicePerCopy])
+        #expect(sut.diceFaceData[2] == [dicePerCopy, 0, 0, 0, 0, 0, dicePerCopy, 0, 0, 0, dicePerCopy])
+        #expect(sut.cardTypeData.isEmpty)
+        #expect(sut.cardCostData == [0])
+    }
+
+    @Test
+    func generateGraphData_cardWithoutDie_doesNotCountStaleFaces() async {
+        let noDie = card(type: "event", cost: 1, quantity: 2, dieFaces: ["1MD"])
+        noDie.hasDie = false
+        let sut = await makeSUT(cards: [noDie])
+
+        #expect(sut.diceFaceData.allSatisfy { $0.allSatisfy { $0 == 0 } })
+    }
+
     @Test
     func getChartTitle_returnsLocalizedTitles() async {
         let sut = await makeSUT(cards: [])

@@ -44,6 +44,7 @@ final class CardSD {
     var cp: Int
     var quantity: Int
     var isElite: Bool
+    var dicePerCopy: Int?
     var dieFaces: [String]
 
     // Inverse relationships

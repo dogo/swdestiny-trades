@@ -181,6 +181,25 @@ final class DeckListViewModelTests: BaseTestCase {
         #expect(sut.items.map(\.name) == ["Local"])
     }
 
+    @Test(arguments: [1, 2, 3])
+    func resolvedDeck_preservesCharacterDiceWhenLoadingMetadata(dice: Int) async throws {
+        let authService = AuthServiceMock()
+        authService.isLoggedIn = true
+        let deckService = DeckServiceMock()
+        deckService.decks = [RemoteDeckDTO(id: 1, name: "Din", slots: ["din": .init(quantity: 1, dice: dice)]).deck]
+        registerMock(AuthServiceProtocol.self) { authService }
+        registerMock(DeckServiceProtocol.self) { deckService }
+        mockCardService.retrieveCardResult = CardDTO.stub(code: "din", points: "14/18/22")
+        await sut.loadDecks()
+        let item = try #require(sut.items.first { $0.id == "arh-1" })
+
+        let card = try #require(await sut.resolvedDeck(for: item)?.list.first)
+
+        #expect(card.dicePerCopy == dice)
+        #expect(card.quantity == 1)
+        #expect(card.totalDice == dice)
+    }
+
     @Test
     func delete_remoteDeckFails_keepsItAndShowsError() async throws {
         let authService = AuthServiceMock()
