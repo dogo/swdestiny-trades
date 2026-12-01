@@ -81,18 +81,13 @@ public extension Project {
                   exit 0
                 fi
 
-                if [[ -z "${CI:-}" ]]; then
-                  echo "Skipping Crashlytics outside CI."
-                  exit 0
-                fi
-
-                "${PROJECT_DIR}/Tuist/.build/checkouts/firebase-ios-sdk/Crashlytics/run"
+                "${PROJECT_DIR}/Tuist/.build/checkouts/firebase-ios-sdk/Crashlytics/run" || exit $?
                 touch "$DERIVED_FILE_DIR/crashlytics.stamp"
                 """,
                 name: "[Crashlytics] Run Script",
                 inputPaths: [
                     "$(TARGET_BUILD_DIR)/$(EXECUTABLE_PATH)",
-                    "$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)",
+                    "$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/GoogleService-Info.plist",
                     "$(DWARF_DSYM_FOLDER_PATH)/$(DWARF_DSYM_FILE_NAME)"
                 ],
                 outputPaths: [

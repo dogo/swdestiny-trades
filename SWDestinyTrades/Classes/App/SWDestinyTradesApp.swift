@@ -12,6 +12,10 @@ import SwiftUI
 struct SWDestinyTradesApp: App {
     @State private var appState = AppState()
 
+    init() {
+        _ = AnalyticsManager.shared
+    }
+
     var body: some Scene {
         WindowGroup {
             ContentView()

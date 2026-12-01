@@ -41,6 +41,7 @@ public extension Project {
                 settings: .settings(
                     base: [
                         "SWIFT_DEFAULT_ACTOR_ISOLATION": "MainActor",
+                        "OTHER_LDFLAGS": "$(inherited) -ObjC",
                         "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": ""
                     ],
                     configurations: [
