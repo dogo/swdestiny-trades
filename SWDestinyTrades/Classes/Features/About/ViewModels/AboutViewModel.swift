@@ -17,4 +17,10 @@ final class AboutViewModel {
             coordinator.navigate(to: .webview(url: url))
         }
     }
+
+    func openPrivacyPolicy(using coordinator: any NavigationCoordinatorProtocol) {
+        if let url = URL(string: L10n.privacyPolicyUrl) {
+            coordinator.navigate(to: .webview(url: url))
+        }
+    }
 }

@@ -38,6 +38,11 @@ struct AboutView: View {
                     AboutTextSection {
                         viewModel.openWebsite(using: navigationCoordinator)
                     }
+
+                    Button(L10n.privacyPolicy) {
+                        viewModel.openPrivacyPolicy(using: navigationCoordinator)
+                    }
+                    .font(.footnote)
                 }
                 .padding(.horizontal, 12)
 

@@ -42,4 +42,12 @@ final class AboutViewModelTests {
         let expectedURL = try #require(URL(string: L10n.swdestinydbWebsite))
         #expect(coordinatorMock.navigationCallCount(to: .webview(url: expectedURL)) == 1)
     }
+
+    @Test
+    func openPrivacyPolicyNavigatesToThePublishedPolicy() throws {
+        sut.openPrivacyPolicy(using: coordinatorMock)
+
+        let expectedURL = try #require(URL(string: "https://dogo.github.io/swdestiny-trades/privacy-policy"))
+        #expect(coordinatorMock.didNavigate(to: .webview(url: expectedURL)))
+    }
 }

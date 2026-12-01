@@ -308,6 +308,10 @@ nonisolated internal enum L10n {
   internal static let points = L10n.tr("Localizable", "POINTS", fallback: "Points")
   /// Popular searches
   internal static let popularSearches = L10n.tr("Localizable", "POPULAR_SEARCHES", fallback: "Popular searches")
+  /// Privacy Policy
+  internal static let privacyPolicy = L10n.tr("Localizable", "PRIVACY_POLICY", fallback: "Privacy Policy")
+  /// https://dogo.github.io/swdestiny-trades/privacy-policy
+  internal static let privacyPolicyUrl = L10n.tr("Localizable", "PRIVACY_POLICY_URL", fallback: "https://dogo.github.io/swdestiny-trades/privacy-policy")
   /// Pull to refresh to load cards
   internal static let pullToRefreshToLoadCards = L10n.tr("Localizable", "PULL_TO_REFRESH_TO_LOAD_CARDS", fallback: "Pull to refresh to load cards")
   /// Pull to refresh to load sets

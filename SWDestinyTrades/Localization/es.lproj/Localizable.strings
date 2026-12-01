@@ -115,6 +115,8 @@
 "SUGGESTIONS" = "Sugerencias";
 "SUPPORT" = "Soporte";
 "SWDESTINYDB_WEBSITE" = "https://db.swdrenewedhope.com";
+"PRIVACY_POLICY" = "Política de privacidad";
+"PRIVACY_POLICY_URL" = "https://dogo.github.io/swdestiny-trades/privacy-policy";
 "SWDESTINY_TRADES" = "SWDestiny Trades";
 "SWIFTUI_MIGRATION_IN_PROGRESS" = "Migración a SwiftUI en progreso";
 "TOTAL_CARDS_VIEWMODELTOTALCARDCOUNT" = "Total de cartas: %@";
