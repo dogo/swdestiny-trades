@@ -20,7 +20,7 @@ enum ChartBalloon {
     ) {
         let resolved = context.resolve(
             Text(text)
-                .font(.system(size: 10.0))
+                .font(.caption2)
                 .foregroundStyle(.white)
         )
         let textSize = resolved.measure(in: size)

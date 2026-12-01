@@ -133,7 +133,7 @@ struct SwiftUIRadarChartView: View {
             )
             let anchor = UnitPoint(x: 0.5 - direction.x * 0.5, y: 0.5 - direction.y * 0.5)
             let text = Text(labels[index])
-                .font(.system(size: 12.0))
+                .font(.caption)
                 .foregroundStyle(.primary)
             context.draw(text, at: labelPoint, anchor: anchor)
         }
