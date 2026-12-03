@@ -60,7 +60,7 @@ final class KingfisherImageLoader: ImageLoadingService {
         }
         for url in urls where prefetchers[url] == nil {
             let id = UUID()
-            let prefetcher = ImagePrefetcher(urls: [url], options: makeOptions()) { _, _, _ in
+            let prefetcher = ImagePrefetcher(urls: [url], options: makeOptions()) { [weak self] _, _, _ in
                 Task { @MainActor [weak self] in
                     if self?.prefetchers[url]?.id == id {
                         self?.prefetchers[url] = nil
