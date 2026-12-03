@@ -12,7 +12,7 @@ The card scanner uses the camera to recognize cards. The images are processed on
 
 ## A Renewed Hope account
 
-Signing in is optional and only needed to sync decks with your account on A Renewed Hope DB (db.swdrenewedhope.com), the community card database for the game. You sign in on their website, and the app stores the access token it receives in the iOS Keychain on your device. Your decks are then read from and saved to that service, which is governed by its own privacy policy. Your account is created and managed on db.swdrenewedhope.com, not in this app. Signing out of the app removes the stored token from your device.
+Signing in is optional and only needed to sync decks with your account on A Renewed Hope DB (db.swdrenewedhope.com), the community card database for the game. You sign in on their website, and the app stores the access token it receives in the iOS Keychain on your device. Your decks are then read from and saved to that service, which is governed by its own privacy policy. Your account is created and managed on db.swdrenewedhope.com, not in this app. You can delete it at any time on that site's profile page (db.swdrenewedhope.com/user/profile_edit), in the Delete account section. Signing out of the app removes the stored token from your device.
 
 Card data and images are loaded from db.swdrenewedhope.com.
 
