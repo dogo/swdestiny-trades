@@ -28,7 +28,7 @@ extension Project {
     private static func baseSettings() -> SettingsDictionary {
         return SettingsDictionary()
             .automaticCodeSigning(devTeam: "75C4E36ZA7")
-            .currentProjectVersion("49")
+            .currentProjectVersion("50")
             .marketingVersion("1.10.0")
             .swiftVersion("6.0")
     }
