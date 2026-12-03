@@ -28,8 +28,8 @@ extension Project {
     private static func baseSettings() -> SettingsDictionary {
         return SettingsDictionary()
             .automaticCodeSigning(devTeam: "75C4E36ZA7")
-            .currentProjectVersion("48")
-            .marketingVersion("1.9.2")
+            .currentProjectVersion("49")
+            .marketingVersion("1.10.0")
             .swiftVersion("6.0")
     }
 }
