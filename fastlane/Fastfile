@@ -75,7 +75,7 @@ platform :ios do
       workspace: WORKSPACE,
       export_options: "./fastlane/exportOptions.plist"
     )
-    deliver(api_key: asc_api_key, force: true)
+    deliver(api_key: asc_api_key, force: true, precheck_include_in_app_purchases: false)
   end
 
   error do |lane, exception|
