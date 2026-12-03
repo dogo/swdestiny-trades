@@ -78,6 +78,17 @@ platform :ios do
     deliver(api_key: asc_api_key, force: true, precheck_include_in_app_purchases: false)
   end
 
+  desc "Upload the App Store screenshots without a build or metadata"
+  lane :screenshots do
+    deliver(
+      api_key: asc_api_key,
+      force: true,
+      skip_binary_upload: true,
+      skip_metadata: true,
+      run_precheck_before_submit: false
+    )
+  end
+
   error do |lane, exception|
     # slack(message: exception.message, success: false)
   end

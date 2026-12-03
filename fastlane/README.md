@@ -41,6 +41,14 @@ This will also make sure the signing profile is up to date
 
 Deploy a new version to the App Store
 
+### ios screenshots
+
+```sh
+[bundle exec] fastlane ios screenshots
+```
+
+Upload the App Store screenshots without a build or metadata
+
 ----
 
 This README.md is auto-generated and will be re-generated every time [_fastlane_](https://fastlane.tools) is run.
