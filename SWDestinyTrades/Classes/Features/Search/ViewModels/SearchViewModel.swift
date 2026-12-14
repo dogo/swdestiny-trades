@@ -21,6 +21,7 @@ final class SearchViewModel: ListViewModel<CardDTO> {
         dependencyContainer.resolve(type: SearchServiceProtocol.self)
     }
 
+    @ObservationIgnored private var debounceTask: Task<Void, Never>?
     @ObservationIgnored private var searchTask: Task<Void, Never>?
 
     required init(dependencyContainer: DependencyContainer = .shared) {
@@ -28,8 +29,13 @@ final class SearchViewModel: ListViewModel<CardDTO> {
     }
 
     func onSearchTextChanged(_ searchText: String) {
-        searchTask?.cancel()
-        searchTask = Task { @MainActor in
+        debounceTask?.cancel()
+        let normalizedQuery = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        if hasSearched, !normalizedQuery.isEmpty, normalizedQuery == currentQuery {
+            return
+        }
+
+        debounceTask = Task { @MainActor in
             do {
                 try await Task.sleep(for: .milliseconds(500))
                 if !searchText.isEmpty {
@@ -49,6 +55,7 @@ final class SearchViewModel: ListViewModel<CardDTO> {
     }
 
     func performSearch(query: String) {
+        debounceTask?.cancel()
         searchTask?.cancel()
         let normalizedQuery = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !normalizedQuery.isEmpty else {
@@ -84,6 +91,7 @@ final class SearchViewModel: ListViewModel<CardDTO> {
     }
 
     func clearSearch() {
+        debounceTask?.cancel()
         searchTask?.cancel()
         searchText = ""
         currentQuery = ""

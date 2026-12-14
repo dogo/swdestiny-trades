@@ -53,6 +53,39 @@ final class SearchViewModelTests: BaseTestCase {
     }
 
     @Test
+    func performSearch_followedByOnChangeWithSameText_doesNotCancelOrRepeatSearch() async throws {
+        mockSearchService.delay = .milliseconds(150)
+        mockSearchService.searchResult = [CardDTO.stub(code: "01010", name: "Darth Vader")]
+
+        sut.searchText = "Vader"
+        sut.performSearch(query: "Vader")
+        // Simulates SwiftUI's .onChange(of: viewModel.searchText) firing on the next tick.
+        sut.onSearchTextChanged("Vader")
+
+        try await Task.sleep(for: .milliseconds(700))
+
+        #expect(mockSearchService.searchCallCount == 1)
+        #expect(mockSearchService.cancelledCount == 0)
+        #expect(sut.searchResults.map(\.code) == ["01010"])
+    }
+
+    @Test
+    func onSearchTextChanged_backToCurrentQueryDuringDebounce_cancelsPendingDebounce() async throws {
+        mockSearchService.searchResult = [CardDTO.stub(code: "01010", name: "Darth Vader")]
+        sut.searchText = "Vader"
+        sut.performSearch(query: "Vader")
+        await waitUntil { !self.sut.isLoading && self.sut.searchResults.count == 1 }
+
+        sut.onSearchTextChanged("Vade")
+        sut.onSearchTextChanged("Vader")
+
+        try await Task.sleep(for: .milliseconds(700))
+
+        #expect(mockSearchService.searchCallCount == 1)
+        #expect(sut.currentQuery == "Vader")
+    }
+
+    @Test
     func performSearch_newSearch_cancelsTheOneInFlight() async {
         mockSearchService.delay = .milliseconds(300)
         mockSearchService.searchResult = [CardDTO.stub(code: "01001")]
