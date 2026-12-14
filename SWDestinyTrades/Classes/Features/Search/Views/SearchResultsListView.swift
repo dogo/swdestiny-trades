@@ -34,17 +34,13 @@ struct SearchResultsListView: View {
             .padding(.horizontal)
             .padding(.vertical, 8)
 
-            ScrollView {
-                LazyVStack(spacing: 0) {
-                    ForEach(results, id: \.code) { card in
-                        SearchResultRowView(card: card) {
-                            onCardSelected(card)
-                        }
-                        Divider()
-                    }
+            List(results, id: \.code) { card in
+                SearchResultRowView(card: card) {
+                    onCardSelected(card)
                 }
-                .padding(.horizontal)
+                .listRowSeparator(.visible)
             }
+            .listStyle(.plain)
             .scrollDismissesKeyboard(.immediately)
         }
     }

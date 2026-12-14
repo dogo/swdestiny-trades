@@ -16,24 +16,25 @@ struct AddCardListContent: View {
     let onDetailTap: (CardDTO) -> Void
 
     var body: some View {
-        if filteredItems.isEmpty, !isLoading {
-            if searchText.isEmpty {
-                ContentUnavailableView(L10n.noCardsFound,
-                                       systemImage: "rectangle.stack",
-                                       description: Text(L10n.pullToRefreshToLoadCards))
-            } else {
-                ContentUnavailableView.search
+        List(filteredItems, id: \.code) { card in
+            AddCardDetailRowView(card: card) {
+                onAddCard(card)
+            } onDetailTap: {
+                onDetailTap(card)
             }
-        } else {
-            List(filteredItems) { card in
-                AddCardDetailRowView(card: card) {
-                    onAddCard(card)
-                } onDetailTap: {
-                    onDetailTap(card)
+            .listRowSeparator(.visible)
+        }
+        .listStyle(.plain)
+        .overlay {
+            if filteredItems.isEmpty, !isLoading {
+                if searchText.isEmpty {
+                    ContentUnavailableView(L10n.noCardsFound,
+                                           systemImage: "rectangle.stack",
+                                           description: Text(L10n.pullToRefreshToLoadCards))
+                } else {
+                    ContentUnavailableView.search
                 }
-                .listRowSeparator(.visible)
             }
-            .listStyle(.plain)
         }
     }
 }

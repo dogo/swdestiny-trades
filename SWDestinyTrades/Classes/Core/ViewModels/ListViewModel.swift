@@ -14,15 +14,23 @@ class ListViewModel<T: Identifiable>: BaseViewModel {
     private(set) var items: [T] = []
     private(set) var filteredItems: [T] = []
 
-    var searchText = ""
+    var searchText = "" {
+        didSet {
+            guard searchText != oldValue else { return }
+            filteredItems = filterItems(searchText: searchText)
+        }
+    }
 
     required init(dependencyContainer: DependencyContainer = .shared) {
         super.init(dependencyContainer: dependencyContainer)
     }
 
     func performFiltering(searchText: String) {
-        self.searchText = searchText
-        filteredItems = filterItems(searchText: searchText)
+        if self.searchText != searchText {
+            self.searchText = searchText
+        } else {
+            filteredItems = filterItems(searchText: searchText)
+        }
     }
 
     func filterItems(searchText: String) -> [T] {

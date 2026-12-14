@@ -14,7 +14,20 @@ struct CollectionContent: View {
     @Environment(NavigationCoordinator.self) private var navigationCoordinator: NavigationCoordinator
 
     var body: some View {
-        VStack {
+        List(viewModel.filteredItems) { card in
+            CollectionCardRowView(card: card) { updatedCard, quantity in
+                Task {
+                    await viewModel.updateCardQuantity(updatedCard, quantity: quantity)
+                }
+            } onTap: {
+                navigationCoordinator.navigate(to: .cardDetail(viewModel.filteredItems, card))
+            } onRemove: { card in
+                viewModel.removeCard(card)
+            }
+            .listRowSeparator(.visible)
+        }
+        .listStyle(.plain)
+        .overlay {
             if viewModel.isLoading, viewModel.items.isEmpty {
                 LoadingView()
             } else if viewModel.filteredItems.isEmpty, !viewModel.isLoading {
@@ -25,20 +38,6 @@ struct CollectionContent: View {
                 } else {
                     ContentUnavailableView.search
                 }
-            } else {
-                List(viewModel.filteredItems, id: \.code) { card in
-                    CollectionCardRowView(card: card) { updatedCard, quantity in
-                        Task {
-                            await viewModel.updateCardQuantity(updatedCard, quantity: quantity)
-                        }
-                    } onTap: {
-                        navigationCoordinator.navigate(to: .cardDetail(viewModel.filteredItems, card))
-                    } onRemove: { card in
-                        viewModel.removeCard(card)
-                    }
-                    .listRowSeparator(.visible)
-                }
-                .listStyle(.plain)
             }
         }
         .onAppear {

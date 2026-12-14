@@ -86,7 +86,7 @@ final class DeckListViewModel: ListViewModel<DeckListItem> {
         performFiltering(searchText: searchText)
     }
 
-    private func filterDecks() -> [DeckListItem] {
+    private func filterDecks(matching searchText: String) -> [DeckListItem] {
         var filtered = items
 
         if !searchText.isEmpty {
@@ -99,7 +99,7 @@ final class DeckListViewModel: ListViewModel<DeckListItem> {
     }
 
     override func filterItems(searchText: String) -> [DeckListItem] {
-        return filterDecks()
+        return filterDecks(matching: searchText)
     }
 
     func deck(for item: DeckListItem) -> DeckDTO? {

@@ -17,7 +17,14 @@ struct SetsListView: View {
     }
 
     var body: some View {
-        VStack {
+        List(viewModel.filteredItems, id: \.code) { set in
+            SetRowView(set: set) {
+                navigationCoordinator.navigate(to: .cardList(set))
+            }
+            .listRowSeparator(.visible)
+        }
+        .listStyle(.plain)
+        .overlay {
             if viewModel.isLoading, viewModel.items.isEmpty {
                 SetsLoadingView()
             } else if viewModel.filteredItems.isEmpty, !viewModel.isLoading {
@@ -28,14 +35,6 @@ struct SetsListView: View {
                 } else {
                     ContentUnavailableView.search
                 }
-            } else {
-                List(viewModel.filteredItems, id: \.code) { set in
-                    SetRowView(set: set) {
-                        navigationCoordinator.navigate(to: .cardList(set))
-                    }
-                    .listRowSeparator(.visible)
-                }
-                .listStyle(.plain)
             }
         }
         .navigationTitle(L10n.expansions)
@@ -56,9 +55,6 @@ struct SetsListView: View {
             await viewModel.refreshSets()
         }
         .toastQueue(viewModel.toastQueue)
-        .onChange(of: viewModel.searchText) { _, newValue in
-            viewModel.performFiltering(searchText: newValue)
-        }
         .searchable(text: $viewModel.searchText, prompt: L10n.searchSets)
         .task {
             if viewModel.items.isEmpty {

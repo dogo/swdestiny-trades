@@ -42,9 +42,6 @@ struct UserCollectionView: View {
             }
             .refreshable { await viewModel.refreshCollection() }
             .searchable(text: $viewModel.searchText, prompt: L10n.searchCollection)
-            .onChange(of: viewModel.searchText) { _, newValue in
-                viewModel.performFiltering(searchText: newValue)
-            }
             .onChange(of: viewModel.filter) { _, _ in viewModel.applyFilters() }
             .toastQueue(viewModel.toastQueue)
             .sheet(isPresented: $showingFilterSheet) {

@@ -21,17 +21,16 @@ struct CardListView: View {
     }
 
     var body: some View {
-        VStack {
+        CardListContent(
+            filteredItems: viewModel.filteredItems,
+            isLoading: viewModel.isLoading,
+            searchText: viewModel.searchText
+        ) { card in
+            navigationCoordinator.navigate(to: .cardDetail(viewModel.filteredItems, card))
+        }
+        .overlay {
             if viewModel.isLoading, viewModel.items.isEmpty {
                 LoadingView()
-            } else {
-                CardListContent(
-                    filteredItems: viewModel.filteredItems,
-                    isLoading: viewModel.isLoading,
-                    searchText: viewModel.searchText
-                ) { card in
-                    navigationCoordinator.navigate(to: .cardDetail(viewModel.filteredItems, card))
-                }
             }
         }
         .navigationTitle(set.name)
@@ -56,9 +55,6 @@ struct CardListView: View {
             }
         }
         .toastQueue(viewModel.toastQueue)
-        .onChange(of: viewModel.searchText) { _, newValue in
-            viewModel.performFiltering(searchText: newValue)
-        }
         .task {
             await viewModel.loadCards()
         }

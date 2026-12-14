@@ -17,26 +17,26 @@ struct DeckListView: View {
     }
 
     var body: some View {
-        VStack {
+        DeckListContent(
+            items: viewModel.filteredItems,
+            loadingItemID: viewModel.loadingDeckID,
+            onEdit: editDeck,
+            onGraph: showDeckGraph,
+            onDelete: { item in
+                Task { await viewModel.delete(item) }
+            },
+            onRename: { item, newName in
+                Task { await viewModel.renameDeck(item, newName: newName) }
+            }
+        )
+        .overlay {
             if viewModel.loadingState.isLoading {
                 DeckListLoadingView()
+                    .background(Color(.systemBackground))
             } else if viewModel.filteredItems.isEmpty, !viewModel.searchText.isEmpty {
                 DeckEmptySearchView()
             } else if viewModel.filteredItems.isEmpty {
                 DeckEmptyStateView(onCreateDeck: createNewDeck)
-            } else {
-                DeckListContent(
-                    items: viewModel.filteredItems,
-                    loadingItemID: viewModel.loadingDeckID,
-                    onEdit: editDeck,
-                    onGraph: showDeckGraph,
-                    onDelete: { item in
-                        Task { await viewModel.delete(item) }
-                    },
-                    onRename: { item, newName in
-                        Task { await viewModel.renameDeck(item, newName: newName) }
-                    }
-                )
             }
         }
         .navigationTitle(L10n.decks)
@@ -52,9 +52,6 @@ struct DeckListView: View {
             }
         }
         .searchable(text: $viewModel.searchText, prompt: L10n.searchDecks)
-        .onChange(of: viewModel.searchText) { _, newValue in
-            viewModel.performFiltering(searchText: newValue)
-        }
         .refreshable {
             await refreshDecks()
         }

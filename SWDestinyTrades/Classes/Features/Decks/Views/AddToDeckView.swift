@@ -24,18 +24,11 @@ struct AddToDeckView: View {
                 onSelectLocal: viewModel.loadLocalCards
             )
 
-            if viewModel.isLoading {
-                LoadingView()
-            } else {
-                cardsList
-            }
+            cardsList
         }
         .navigationTitle(L10n.addCard)
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $viewModel.searchText, prompt: L10n.searchCards)
-        .onChange(of: viewModel.searchText) { _, newValue in
-            viewModel.performFiltering(searchText: newValue)
-        }
         .onSubmit(of: .search) {}
         .toastQueue(viewModel.toastQueue)
         .task {
@@ -43,36 +36,40 @@ struct AddToDeckView: View {
         }
     }
 
-    @ViewBuilder private var cardsList: some View {
-        if viewModel.filteredItems.isEmpty {
-            if !viewModel.searchText.isEmpty {
-                ContentUnavailableView.search
-            } else if viewModel.dataSource == .remote {
-                ContentUnavailableView(L10n.noCardsFound,
-                                       systemImage: "rectangle.stack",
-                                       description: Text(L10n.pullToRefreshToLoadCards))
+    private var cardsList: some View {
+        List(viewModel.filteredItems, id: \.code) { card in
+            AddCardDetailRowView(card: card) {
+                viewModel.addCardToDeck(card)
+            } onDetailTap: {
+                navigationCoordinator.navigate(to: .cardDetail(viewModel.filteredItems, card, false))
+            }
+            .listRowSeparator(.visible)
+        }
+        .listStyle(.plain)
+        .refreshable {
+            if viewModel.dataSource == .remote {
+                viewModel.loadRemoteCards()
             } else {
-                ContentUnavailableView(L10n.noCardsFound,
-                                       systemImage: "rectangle.stack",
-                                       description: Text(L10n.noCardsInCollection))
+                viewModel.loadLocalCards()
             }
-        } else {
-            List(viewModel.filteredItems, id: \.code) { card in
-                AddCardDetailRowView(card: card) {
-                    viewModel.addCardToDeck(card)
-                } onDetailTap: {
-                    navigationCoordinator.navigate(to: .cardDetail(viewModel.filteredItems, card, false))
-                }
-                .listRowSeparator(.visible)
-            }
-            .listStyle(.plain)
-            .refreshable {
-                if viewModel.dataSource == .remote {
-                    viewModel.loadRemoteCards()
+            await viewModel.awaitCurrentLoad()
+        }
+        .overlay {
+            if viewModel.isLoading {
+                LoadingView()
+                    .background(Color(.systemBackground))
+            } else if viewModel.filteredItems.isEmpty {
+                if !viewModel.searchText.isEmpty {
+                    ContentUnavailableView.search
+                } else if viewModel.dataSource == .remote {
+                    ContentUnavailableView(L10n.noCardsFound,
+                                           systemImage: "rectangle.stack",
+                                           description: Text(L10n.pullToRefreshToLoadCards))
                 } else {
-                    viewModel.loadLocalCards()
+                    ContentUnavailableView(L10n.noCardsFound,
+                                           systemImage: "rectangle.stack",
+                                           description: Text(L10n.noCardsInCollection))
                 }
-                await viewModel.awaitCurrentLoad()
             }
         }
     }

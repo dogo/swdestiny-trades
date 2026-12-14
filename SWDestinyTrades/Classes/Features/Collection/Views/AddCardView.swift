@@ -20,19 +20,18 @@ struct AddCardView: View {
     }
 
     var body: some View {
-        VStack {
+        AddCardListContent(
+            filteredItems: viewModel.filteredItems,
+            isLoading: viewModel.isLoading,
+            searchText: viewModel.searchText,
+            onAddCard: { viewModel.addCard($0) },
+            onDetailTap: { card in
+                navigationCoordinator.navigate(to: .cardDetail(viewModel.filteredItems, card))
+            }
+        )
+        .overlay {
             if viewModel.isLoading, viewModel.items.isEmpty {
                 LoadingView()
-            } else {
-                AddCardListContent(
-                    filteredItems: viewModel.filteredItems,
-                    isLoading: viewModel.isLoading,
-                    searchText: viewModel.searchText,
-                    onAddCard: { viewModel.addCard($0) },
-                    onDetailTap: { card in
-                        navigationCoordinator.navigate(to: .cardDetail(viewModel.filteredItems, card))
-                    }
-                )
             }
         }
         .navigationTitle(viewModel.addCardContext.title)
@@ -57,9 +56,6 @@ struct AddCardView: View {
             }
         }
         .toastQueue(viewModel.toastQueue)
-        .onChange(of: viewModel.searchText) { _, newValue in
-            viewModel.performFiltering(searchText: newValue)
-        }
         .task {
             await viewModel.loadData()
         }

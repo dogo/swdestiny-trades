@@ -15,22 +15,23 @@ struct CardListContent: View {
     let onCardSelected: (CardDTO) -> Void
 
     var body: some View {
-        if filteredItems.isEmpty, !isLoading {
-            if searchText.isEmpty {
-                ContentUnavailableView(L10n.noCardsFound,
-                                       systemImage: "rectangle.stack",
-                                       description: Text(L10n.pullToRefreshToLoadCards))
-            } else {
-                ContentUnavailableView.search
+        List(filteredItems, id: \.code) { card in
+            CardRowView(card: card) {
+                onCardSelected(card)
             }
-        } else {
-            List(filteredItems) { card in
-                CardRowView(card: card) {
-                    onCardSelected(card)
+            .listRowSeparator(.visible)
+        }
+        .listStyle(.plain)
+        .overlay {
+            if filteredItems.isEmpty, !isLoading {
+                if searchText.isEmpty {
+                    ContentUnavailableView(L10n.noCardsFound,
+                                           systemImage: "rectangle.stack",
+                                           description: Text(L10n.pullToRefreshToLoadCards))
+                } else {
+                    ContentUnavailableView.search
                 }
-                .listRowSeparator(.visible)
             }
-            .listStyle(.plain)
         }
     }
 }

@@ -54,6 +54,19 @@ final class ListViewModelTests {
     }
 
     @Test
+    func settingSearchText_updatesFilteredItemsSynchronously() {
+        sut.updateItems([Item(id: 1, name: "Rey"), Item(id: 2, name: "Finn")])
+
+        sut.searchText = "Rey"
+
+        #expect(sut.filteredItems == [Item(id: 1, name: "Rey")])
+
+        sut.searchText = ""
+
+        #expect(sut.filteredItems.count == 2)
+    }
+
+    @Test
     func updateItems_keepsCurrentSearchApplied() {
         sut.performFiltering(searchText: "Rey")
 
