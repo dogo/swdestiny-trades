@@ -1,11 +1,7 @@
-Your A Renewed Hope decks, now in the app.
+A small update focused on fixes.
 
-• Sign in with your A Renewed Hope account to see, open, edit and delete your decks, with changes saved back to the site.
-• Decks from A Renewed Hope are marked in the deck list.
-• The dice chart now matches A Renewed Hope, including elite and three-dice characters.
-• If a deck change can't be saved, it's undone and you're told why.
-• Chart labels follow your text size setting.
-• A link to the privacy policy in About.
-• Fixes for search, card images, the card scanner on devices without a camera, and crash reporting.
+• Fixed a crash that could happen while search results were being updated.
+• Selecting a search suggestion no longer runs the same search twice.
+• Filtering your collection, decks, sets, cards and loans is instant and no longer loses your place in the list.
 
 Thanks for playing! If you enjoy the app, please leave a review.
