@@ -33,7 +33,7 @@ final class SetsListViewModel: ListViewModel<SetDTO> {
         do {
             try Task.checkCancellation()
 
-            let sets = try await service.retrieveSetList()
+            let sets = try await retrieveSets()
 
             try Task.checkCancellation()
 
@@ -51,7 +51,7 @@ final class SetsListViewModel: ListViewModel<SetDTO> {
     func refreshSets() async {
         setLoading(true)
         do {
-            let sets = try await service.retrieveSetList()
+            let sets = try await retrieveSets()
 
             try await database.save(objects: sets, update: .modified)
 
@@ -61,6 +61,15 @@ final class SetsListViewModel: ListViewModel<SetDTO> {
             setLoaded()
         } catch {
             handleError(error)
+        }
+    }
+
+    private func retrieveSets() async throws -> [SetDTO] {
+        do {
+            return try await service.retrieveSetList()
+        } catch {
+            analytics.logFailure(SetsEvent.setsList, error: error)
+            throw error
         }
     }
 

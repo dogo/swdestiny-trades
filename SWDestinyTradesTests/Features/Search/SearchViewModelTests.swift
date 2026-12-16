@@ -40,6 +40,9 @@ final class SearchViewModelTests: BaseTestCase {
         #expect(sut.items.count == 2)
         #expect(sut.currentQuery == "Luke")
         #expect(sut.hasSearched)
+        #expect(analyticsSpy.events(ofType: SearchEvent.self) == [
+            .completed(outcome: .results, resultCount: 2)
+        ])
     }
 
     @Test
@@ -129,6 +132,7 @@ final class SearchViewModelTests: BaseTestCase {
         #expect(mockSearchService.cancelledCount == 1)
         #expect(sut.searchResults.isEmpty)
         #expect(sut.hasSearched == false)
+        #expect(analyticsSpy.events.isEmpty)
     }
 
     @Test
@@ -148,6 +152,10 @@ final class SearchViewModelTests: BaseTestCase {
 
         #expect(sut.searchResults.isEmpty)
         #expect(sut.toastQueue.current?.type == .error)
+        #expect(analyticsSpy.events(ofType: SearchEvent.self) == [
+            .allCards(error: "api.invalid_data"),
+            .completed(outcome: .error, resultCount: 0)
+        ])
     }
 
     @Test
@@ -211,5 +219,8 @@ final class SearchViewModelTests: BaseTestCase {
         await waitUntil { !self.sut.isLoading && self.sut.hasSearched }
 
         #expect(sut.shouldShowEmptyState)
+        #expect(analyticsSpy.events(ofType: SearchEvent.self) == [
+            .completed(outcome: .noResults, resultCount: 0)
+        ])
     }
 }

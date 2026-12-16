@@ -38,9 +38,13 @@ final class CardServiceMock: CardServiceProtocol {
 
     var retrieveAllCardsResult: [CardDTO] = []
     var retrieveAllCardsError: Error?
+    var retrieveAllCardsDelay: Duration?
     private(set) var retrieveAllCardsCallCount = 0
     func retrieveAllCards() async throws -> [CardDTO] {
         retrieveAllCardsCallCount += 1
+        if let delay = retrieveAllCardsDelay {
+            try await Task.sleep(for: delay)
+        }
         if let error = retrieveAllCardsError {
             throw error
         }

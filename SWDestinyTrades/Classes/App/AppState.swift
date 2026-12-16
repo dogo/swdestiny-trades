@@ -19,11 +19,14 @@ final class AppState {
 
     let dependencyContainer: DependencyContainer
     private let makeDatabase: () async throws -> DatabaseProtocol
+    private let makeAnalytics: () -> any AnalyticsProtocol
 
     init(dependencyContainer: DependencyContainer = .shared,
-         makeDatabase: @escaping () async throws -> DatabaseProtocol = { try await SwiftDataManager.create() }) {
+         makeDatabase: @escaping () async throws -> DatabaseProtocol = { try await SwiftDataManager.create() },
+         makeAnalytics: @escaping () -> any AnalyticsProtocol = { AnalyticsManager(loggers: [FirebaseLogger()]) }) {
         self.dependencyContainer = dependencyContainer
         self.makeDatabase = makeDatabase
+        self.makeAnalytics = makeAnalytics
         setupInitialState()
     }
 
@@ -93,6 +96,11 @@ final class AppState {
 
         container.register(type: ImageLoadingService.self) {
             KingfisherImageLoader()
+        }
+
+        let analytics = makeAnalytics()
+        container.register(type: AnalyticsProtocol.self) {
+            analytics
         }
     }
 

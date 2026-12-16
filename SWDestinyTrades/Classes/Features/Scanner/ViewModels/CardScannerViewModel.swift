@@ -44,12 +44,15 @@ final class CardScannerViewModel: BaseViewModel {
         cameraSession.captureSession
     }
 
-    private let pipeline = ScanFramePipeline()
+    typealias CameraSessionFactory = @MainActor (@escaping @Sendable (CVPixelBuffer) -> Void) -> any CameraSessionProtocol
+
+    private let pipeline: any ScanFramePipelining
     private let injectedMatcher: CardScanMatching?
+    private let makeCameraSession: CameraSessionFactory
     private var cardsByCode: [String: CardDTO] = [:]
 
     @ObservationIgnored
-    lazy var cameraSession = CameraSession { [weak self, pipeline] pixelBuffer in
+    lazy var cameraSession: any CameraSessionProtocol = makeCameraSession { [weak self, pipeline] pixelBuffer in
         // Runs on the camera sample queue — cropping + matching stay off the main thread.
         guard let candidates = pipeline.process(pixelBuffer) else { return }
         Task { @MainActor in
@@ -65,13 +68,20 @@ final class CardScannerViewModel: BaseViewModel {
         dependencyContainer.resolve(type: DatabaseProtocol.self)
     }
 
-    init(matcher: CardScanMatching? = nil, dependencyContainer: DependencyContainer = .shared) {
+    init(matcher: CardScanMatching? = nil,
+         pipeline: any ScanFramePipelining = ScanFramePipeline(),
+         cameraSessionFactory: @escaping CameraSessionFactory = { CameraSession(frameHandler: $0) },
+         dependencyContainer: DependencyContainer = .shared) {
         injectedMatcher = matcher
+        self.pipeline = pipeline
+        makeCameraSession = cameraSessionFactory
         super.init(dependencyContainer: dependencyContainer)
     }
 
     required init(dependencyContainer: DependencyContainer = .shared) {
         injectedMatcher = nil
+        pipeline = ScanFramePipeline()
+        makeCameraSession = { CameraSession(frameHandler: $0) }
         super.init(dependencyContainer: dependencyContainer)
     }
 
@@ -103,7 +113,7 @@ final class CardScannerViewModel: BaseViewModel {
 
     /// Captures the current frame: the next frame detects all cards and matches each.
     func capture() {
-        guard isReady else { return }
+        guard isReady, !isReviewPresented else { return }
         pipeline.requestCapture()
     }
 
@@ -114,9 +124,18 @@ final class CardScannerViewModel: BaseViewModel {
 
     /// Pick a different match from the candidate's top list (e.g. when the top guess is wrong).
     func choose(_ candidate: ScanCandidate, index: Int) {
-        guard let row = reviewCandidates.firstIndex(where: { $0.id == candidate.id }) else { return }
+        guard let row = reviewCandidates.firstIndex(where: { $0.id == candidate.id }),
+              reviewCandidates[row].matches.indices.contains(index) else { return }
+        let didChangeMatch = reviewCandidates[row].chosenIndex != index
         reviewCandidates[row].chosenIndex = index
         reviewCandidates[row].isSelected = true
+        if didChangeMatch {
+            analytics.log(ScannerEvent.matchChanged)
+        }
+    }
+
+    func recordManualSearch() {
+        analytics.log(ScannerEvent.manualSearch)
     }
 
     func addSelected() {
@@ -150,11 +169,14 @@ final class CardScannerViewModel: BaseViewModel {
     }
 
     private func presentReview(for candidates: [ScanFramePipeline.Candidate]) {
+        // A capture armed before the sheet appeared must not replace (or re-count) the open review.
+        guard !isReviewPresented else { return }
         guard !candidates.isEmpty else {
+            analytics.log(ScannerEvent.completed(outcome: .noCandidate, candidateCount: 0, recognizedCount: 0))
             toastQueue.enqueue(title: L10n.scanNoCardDetected, message: L10n.scanPointAtCards, type: .info)
             return
         }
-        reviewCandidates = candidates.map { candidate in
+        let review = candidates.map { candidate in
             let matches = candidate.matches.compactMap { match in
                 cardsByCode[match.code].map { card in
                     ScannedCardResult(card: card, confidence: match.confidence)
@@ -168,7 +190,14 @@ final class CardScannerViewModel: BaseViewModel {
             let confident = best >= EmbeddingCardMatcher.defaultThreshold
             return ScanCandidate(crop: candidate.crop, matches: matches, chosenIndex: 0, isSelected: confident)
         }
+        reviewCandidates = review
         isReviewPresented = true
+        let recognizedCount = review.count(where: \.isRecognized)
+        analytics.log(ScannerEvent.completed(
+            outcome: recognizedCount == 0 ? .unrecognized : .recognized,
+            candidateCount: review.count,
+            recognizedCount: recognizedCount
+        ))
     }
 
     // MARK: - Matcher

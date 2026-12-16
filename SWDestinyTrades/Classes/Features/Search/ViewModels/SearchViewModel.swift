@@ -79,6 +79,10 @@ final class SearchViewModel: ListViewModel<CardDTO> {
             searchResults = results
             updateItems(results)
             setLoaded()
+            analytics.log(SearchEvent.completed(
+                outcome: results.isEmpty ? .noResults : .results,
+                resultCount: results.count
+            ))
         } catch is CancellationError {
             guard !Task.isCancelled, currentQuery == expectedQuery else { return }
             setLoaded()
@@ -87,6 +91,10 @@ final class SearchViewModel: ListViewModel<CardDTO> {
             handleError(error)
             searchResults = []
             updateItems([])
+            if !ConcurrencyError.isCancellation(error) {
+                analytics.logFailure(SearchEvent.allCards, error: error)
+                analytics.log(SearchEvent.completed(outcome: .error, resultCount: 0))
+            }
         }
     }
 

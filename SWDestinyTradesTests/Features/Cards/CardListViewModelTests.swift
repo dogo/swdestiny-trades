@@ -99,6 +99,9 @@ final class CardListViewModelTests: BaseTestCase {
         #expect(sut.isLoading == false)
         #expect(sut.toastQueue.current != nil)
         #expect(sut.toastQueue.current?.type == .error)
+        #expect(analyticsSpy.events(ofType: CardsEvent.self) == [
+            .cardsList(error: "api.invalid_data")
+        ])
     }
 
     @Test

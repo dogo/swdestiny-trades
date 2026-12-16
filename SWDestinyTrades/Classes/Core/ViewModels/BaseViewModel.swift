@@ -20,6 +20,10 @@ class BaseViewModel {
 
     let dependencyContainer: DependencyContainer
 
+    var analytics: any AnalyticsProtocol {
+        dependencyContainer.resolve(type: AnalyticsProtocol.self)
+    }
+
     var toastQueue = ToastQueue()
 
     required init(dependencyContainer: DependencyContainer = .shared) {

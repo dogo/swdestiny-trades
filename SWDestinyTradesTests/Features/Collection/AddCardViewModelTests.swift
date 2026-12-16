@@ -22,11 +22,48 @@ final class AddCardViewModelTests: BaseTestCase {
         mockCardService.retrieveAllCardsResult = serviceCards
         try? await populateTestData(objects: [collection])
         let sut = AddCardViewModel(context: .collection(collection), dependencyContainer: testContainer.container)
-        await waitUntil { sut.items.count == serviceCards.count }
+        await sut.loadData()
         return sut
     }
 
     // MARK: - Loading
+
+    @Test
+    func init_doesNotRequestCardsUntilLoadData() async throws {
+        _ = AddCardViewModel(context: .collection(UserCollectionDTO()), dependencyContainer: testContainer.container)
+
+        try await Task.sleep(for: .milliseconds(200))
+
+        #expect(mockCardService.retrieveAllCardsCallCount == 0)
+    }
+
+    @Test
+    func loadData_onFailure_requestsCardsOnceAndLogsSingleFailure() async {
+        mockCardService.retrieveAllCardsDelay = .milliseconds(80)
+        mockCardService.retrieveAllCardsError = APIError.invalidData
+        let sut = AddCardViewModel(context: .collection(UserCollectionDTO()), dependencyContainer: testContainer.container)
+
+        await sut.loadData()
+        await waitUntil(timeout: 0.3) { self.mockCardService.retrieveAllCardsCallCount > 1 }
+
+        #expect(mockCardService.retrieveAllCardsCallCount == 1)
+        #expect(analyticsSpy.events(ofType: CollectionEvent.self) == [.allCards(error: "api.invalid_data")])
+    }
+
+    @Test
+    func loadData_calledConcurrently_requestsCardsOnce() async {
+        mockCardService.retrieveAllCardsDelay = .milliseconds(80)
+        mockCardService.retrieveAllCardsResult = [CardDTO.stub(code: "01001")]
+        let sut = AddCardViewModel(context: .collection(UserCollectionDTO()), dependencyContainer: testContainer.container)
+
+        async let first: Void = sut.loadData()
+        async let second: Void = sut.loadData()
+        _ = await (first, second)
+        await sut.loadData()
+
+        #expect(mockCardService.retrieveAllCardsCallCount == 1)
+        #expect(sut.items.count == 1)
+    }
 
     @Test
     func loadAllCards_populatesItemsFromService() async {
@@ -44,9 +81,11 @@ final class AddCardViewModelTests: BaseTestCase {
         mockCardService.retrieveAllCardsError = APIError.invalidData
         let sut = AddCardViewModel(context: .collection(UserCollectionDTO()), dependencyContainer: testContainer.container)
 
+        await sut.loadData()
         await waitUntil { sut.toastQueue.current != nil }
 
         #expect(sut.toastQueue.current?.type == .error)
+        #expect(analyticsSpy.events(ofType: CollectionEvent.self) == [.allCards(error: "api.invalid_data")])
     }
 
     // MARK: - Filtering
@@ -146,7 +185,7 @@ final class AddCardViewModelTests: BaseTestCase {
         mockCardService.retrieveAllCardsResult = serviceCards
         try? await populateTestData(objects: [person])
         let sut = AddCardViewModel(context: .person(id: person.id, type: type), dependencyContainer: testContainer.container)
-        await waitUntil { sut.items.count == serviceCards.count }
+        await sut.loadData()
         return sut
     }
 
@@ -204,7 +243,7 @@ final class AddCardViewModelTests: BaseTestCase {
     func personContext_unknownPerson_addCardDoesNothing() async {
         mockCardService.retrieveAllCardsResult = [CardDTO.stub(code: "01001")]
         let sut = AddCardViewModel(context: .person(id: "missing", type: .lent), dependencyContainer: testContainer.container)
-        await waitUntil { sut.items.count == 1 }
+        await sut.loadData()
 
         sut.addCard(sut.items[0])
         await waitUntil(timeout: 0.3) { sut.toastQueue.current != nil }

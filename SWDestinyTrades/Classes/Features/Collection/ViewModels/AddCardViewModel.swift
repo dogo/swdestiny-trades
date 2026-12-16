@@ -16,6 +16,7 @@ final class AddCardViewModel: ListViewModel<CardDTO> {
     var availableSets: [SetDTO] = []
 
     private var isInitialLoadComplete = false
+    private var isInitialLoadInFlight = false
 
     var addCardContext: AddCardContext
 
@@ -30,20 +31,6 @@ final class AddCardViewModel: ListViewModel<CardDTO> {
     init(context: AddCardContext, dependencyContainer: DependencyContainer = .shared) {
         addCardContext = context
         super.init(dependencyContainer: dependencyContainer)
-
-        Task { @MainActor in
-            switch context {
-            case let .person(id, type):
-                await loadPersonContext(id: id, type: type)
-            case .collection:
-                await loadOrCreateUserCollection()
-            case .lentToPerson, .borrowedFromPerson:
-                break
-            }
-            await loadAllCards()
-            await loadAvailableSets()
-            isInitialLoadComplete = true
-        }
     }
 
     required init(dependencyContainer: DependencyContainer = .shared) {
@@ -60,7 +47,9 @@ final class AddCardViewModel: ListViewModel<CardDTO> {
     }
 
     func loadData() async {
-        guard !isInitialLoadComplete else { return }
+        guard !isInitialLoadComplete, !isInitialLoadInFlight else { return }
+        isInitialLoadInFlight = true
+        defer { isInitialLoadInFlight = false }
 
         switch addCardContext {
         case let .person(id, type):
@@ -72,6 +61,8 @@ final class AddCardViewModel: ListViewModel<CardDTO> {
         }
         await loadAllCards()
         await loadAvailableSets()
+        // A cancelled load (view left early) is retried on the next appearance.
+        isInitialLoadComplete = !Task.isCancelled
     }
 
     private func loadPersonContext(id: String, type: AddCardType) async {
@@ -119,6 +110,7 @@ final class AddCardViewModel: ListViewModel<CardDTO> {
         } catch is CancellationError {
             setLoaded()
         } catch {
+            analytics.logFailure(CollectionEvent.allCards, error: error)
             handleError(error)
         }
     }

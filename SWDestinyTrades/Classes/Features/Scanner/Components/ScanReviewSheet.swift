@@ -29,6 +29,7 @@ struct ScanReviewSheet: View {
 
                 if noneRecognized {
                     Button {
+                        viewModel.recordManualSearch()
                         dismiss()
                         onSearchManually()
                     } label: {

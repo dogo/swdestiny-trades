@@ -10,6 +10,12 @@ import CoreImage
 import CoreVideo
 import Synchronization
 
+nonisolated protocol ScanFramePipelining: AnyObject, Sendable {
+    var matcher: CardScanMatching? { get set }
+    func requestCapture()
+    func process(_ pixelBuffer: CVPixelBuffer) -> [ScanFramePipeline.Candidate]?
+}
+
 /// Crops the framed card and matches it on capture.
 ///
 /// We crop a fixed card-aspect region in the center of the frame (matching the on-screen guide)
@@ -21,7 +27,7 @@ import Synchronization
 /// there, so cropping and Vision embedding never touch the main thread.
 /// Matcher replacement and capture requests cross executors, so that state lives in a compiler-
 /// checked `Mutex`; image processing remains synchronous on the serial sample queue.
-final nonisolated class ScanFramePipeline: Sendable {
+final nonisolated class ScanFramePipeline: ScanFramePipelining {
 
     private struct State {
         var matcher: CardScanMatching?
