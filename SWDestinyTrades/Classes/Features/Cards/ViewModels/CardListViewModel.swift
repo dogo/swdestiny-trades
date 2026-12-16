@@ -87,6 +87,7 @@ final class CardListViewModel: ListViewModel<CardDTO> {
         } catch is CancellationError {
             setLoaded()
         } catch {
+            analytics.logFailure(CardsEvent.cardsList, error: error)
             handleError(error)
         }
     }

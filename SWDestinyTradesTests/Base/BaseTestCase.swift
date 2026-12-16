@@ -19,9 +19,15 @@ class BaseTestCase {
     var mockCardService: CardServiceMock!
     var mockSetService: SetServiceMock!
     var mockSearchService: SearchServiceMock!
+    var analyticsSpy: AnalyticsSpy!
 
     init() async throws {
         testContainer = TestContainer()
+        analyticsSpy = AnalyticsSpy()
+        let capturedAnalytics = analyticsSpy!
+        testContainer.registerMock(AnalyticsProtocol.self) {
+            capturedAnalytics
+        }
         mockHttpClient = HttpClientMock()
 
         testContainer.registerMock(HttpClientProtocol.self) { [weak self] in
@@ -69,6 +75,7 @@ class BaseTestCase {
         mockCardService = nil
         mockSetService = nil
         mockSearchService = nil
+        analyticsSpy = nil
     }
 
     func registerMock<T>(_ type: T.Type, mock: @escaping () -> T) {

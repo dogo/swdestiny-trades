@@ -8,12 +8,20 @@
 
 import AVFoundation
 
+nonisolated protocol CameraSessionProtocol: Sendable {
+    var captureSession: AVCaptureSession { get }
+    var authorizationStatus: AVAuthorizationStatus { get }
+    func requestAccess() async -> Bool
+    func start() async
+    func stop() async
+}
+
 /// Owns an `AVCaptureSession` and emits raw camera frames.
 ///
 /// Capture is configured and started on a private serial executor; frames are delivered on a separate
 /// sample queue so heavy work (Vision) never blocks the main thread. The session drops late
 /// frames, so processing one frame at a time is enough — no manual throttling required.
-actor CameraSession {
+actor CameraSession: CameraSessionProtocol {
 
     private let executor = DispatchSerialQueue(label: "com.swdestiny.camera.session")
 

@@ -39,6 +39,7 @@ final class SetsListViewModelTests: BaseTestCase {
         #expect(sut.isLoading == false)
         let persisted = await testDatabase.fetch(SetDTO.self, predicate: nil, sorted: nil)
         #expect(persisted.count == 2)
+        #expect(analyticsSpy.events.isEmpty)
     }
 
     @Test
@@ -49,6 +50,29 @@ final class SetsListViewModelTests: BaseTestCase {
 
         #expect(sut.isLoading == false)
         #expect(sut.toastQueue.current?.type == .error)
+        #expect(analyticsSpy.events(ofType: SetsEvent.self) == [
+            .setsList(error: "api.invalid_data")
+        ])
+    }
+
+    @Test
+    func refreshSets_onError_reportsSetsList() async {
+        mockSetService.retrieveSetListError = APIError.invalidData
+
+        await sut.refreshSets()
+
+        #expect(analyticsSpy.events(ofType: SetsEvent.self) == [
+            .setsList(error: "api.invalid_data")
+        ])
+    }
+
+    @Test
+    func loadItems_onCancellation_doesNotReportSetsList() async {
+        mockSetService.retrieveSetListError = ConcurrencyError.taskCancelled
+
+        await sut.loadItems()
+
+        #expect(analyticsSpy.events.isEmpty)
     }
 
     @Test

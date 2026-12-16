@@ -35,6 +35,9 @@ enum PreviewHelper {
         container.register(type: SearchServiceProtocol.self) {
             SearchService(client: httpClient)
         }
+        container.register(type: AnalyticsProtocol.self) {
+            AnalyticsManager.disabled
+        }
         container.register(type: DeckServiceProtocol.self) {
             DeckService(client: httpClient)
         }

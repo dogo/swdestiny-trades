@@ -76,6 +76,7 @@ final class AddToDeckViewModel: ListViewModel<CardDTO> {
             } catch is CancellationError {
                 self.setLoaded()
             } catch {
+                self.analytics.logFailure(DeckEvent.allCards, error: error)
                 self.handleError(error)
             }
         }

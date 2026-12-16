@@ -119,8 +119,9 @@ struct CardScannerView: View {
 }
 
 #Preview {
-    NavigationStack {
-        CardScannerView()
+    PreviewContainer {
+        NavigationStack {
+            CardScannerView()
+        }
     }
-    .environment(NavigationCoordinator())
 }

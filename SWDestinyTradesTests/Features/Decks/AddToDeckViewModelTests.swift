@@ -74,6 +74,9 @@ final class AddToDeckViewModelTests: BaseTestCase {
         await sut.awaitCurrentLoad()
 
         #expect(sut.toastQueue.current?.type == .error)
+        #expect(analyticsSpy.events(ofType: DeckEvent.self) == [
+            .allCards(error: "api.invalid_data")
+        ])
     }
 
     @Test
