@@ -11,8 +11,7 @@ public extension Project {
     static func targetScripts() -> [TargetScript] {
         return [
             TargetScript.pre(
-                script:
-                """
+                script: """
                 # Add Mise to the PATH
                 export PATH="$HOME/.local/share/mise/shims:$PATH"
                 swiftgen
@@ -30,8 +29,7 @@ public extension Project {
                 basedOnDependencyAnalysis: true
             ),
             TargetScript.pre(
-                script:
-                """
+                script: """
                 if [[ -n "${CI:-}" ]]; then
                   echo "Skipping SwiftFormat on CI."
                   exit 0
@@ -52,8 +50,7 @@ public extension Project {
                 basedOnDependencyAnalysis: true
             ),
             TargetScript.pre(
-                script:
-                """
+                script: """
                 if [[ -z "${CI:-}" ]]; then
                   echo "Skipping SwiftLint outside CI."
                   exit 0
@@ -74,8 +71,7 @@ public extension Project {
                 basedOnDependencyAnalysis: true
             ),
             TargetScript.post(
-                script:
-                """
+                script: """
                 if [[ "$CONFIGURATION" != "Release" ]]; then
                   echo "Skipping Crashlytics for non-Release configuration."
                   exit 0
