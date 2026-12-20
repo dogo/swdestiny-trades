@@ -4,5 +4,4 @@ ruby '3.3.0'
 
 gem 'coveralls', require: false
 gem 'fastlane', '2.243.0'
-gem 'github_changelog_generator', '1.16.4'
-gem 'slather', '2.8.5'
+gem 'slather', '2.8.7'
