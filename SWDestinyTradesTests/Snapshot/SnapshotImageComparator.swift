@@ -90,7 +90,7 @@ enum SnapshotImageComparator {
         }
 
         var bytes = [UInt8](repeating: 0, count: totalBytes)
-        let colorSpace = cgImage.colorSpace ?? CGColorSpaceCreateDeviceRGB()
+        let colorSpace = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
         let bitmapInfo = CGImageAlphaInfo.premultipliedLast.rawValue
 
         let drew = bytes.withUnsafeMutableBytes { ptr -> Bool in
