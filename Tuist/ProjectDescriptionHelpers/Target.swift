@@ -62,8 +62,7 @@ public extension Project {
                     "SWDestinyTradesTests/Json/*.json"
                 ],
                 dependencies: [
-                    .target(name: "SWDestinyTrades"),
-                    .external(name: "iOSSnapshotTestCase")
+                    .target(name: "SWDestinyTrades")
                 ]
             )
         ]

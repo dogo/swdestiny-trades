@@ -16,7 +16,7 @@ public extension Project {
                     ["SWDestinyTradesTests"],
                     arguments: .arguments(
                         environmentVariables: [
-                            "FB_REFERENCE_IMAGE_DIR": .environmentVariable(value: "$(SOURCE_ROOT)/SWDestinyTradesTests/ReferenceImages", isEnabled: true),
+                            "SNAPSHOT_REFERENCE_DIR": .environmentVariable(value: "$(SOURCE_ROOT)/SWDestinyTradesTests/ReferenceImages", isEnabled: true),
                             "IMAGE_DIFF_DIR": .environmentVariable(value: "$(SOURCE_ROOT)/SWDestinyTradesTests/FailureDiffs", isEnabled: true)
                         ]
                     ),
