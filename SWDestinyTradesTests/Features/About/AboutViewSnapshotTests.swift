@@ -12,7 +12,7 @@ import Testing
 @testable import SWDestinyTrades
 
 @MainActor
-final class AboutViewSnapshotTests: XCSnapshotableTestCase {
+struct AboutViewSnapshotTests {
 
     @Test
     func shouldHaveValidLayout() {
