@@ -30,6 +30,23 @@ extension UIView: Snapshotable {
     }
 }
 
+struct SnapshotDeviceContext: Sendable {
+    let model: String
+    let osVersion: String
+    let screenSize: CGSize
+    let screenScale: CGFloat
+
+    @MainActor
+    static var current: Self {
+        Self(
+            model: UIDevice.current.model,
+            osVersion: UIDevice.current.systemVersion,
+            screenSize: UIScreen.main.bounds.size,
+            screenScale: UIScreen.main.scale
+        )
+    }
+}
+
 enum SnapshotValidator {
 
     private struct FailureContext {
@@ -114,7 +131,11 @@ enum SnapshotValidator {
             let percentText = diffPercentage < 0.0001
                 ? "<0.01%"
                 : String(format: "%.2f%%", diffPercentage * 100)
-            let message = "Snapshot '\(snapshot)' does not match reference (\(percentText) pixels differ)."
+            let message = if perPixelTolerance == 0, overallTolerance == 0 {
+                "Snapshot '\(snapshot)' does not match reference."
+            } else {
+                "Snapshot '\(snapshot)' does not match reference (exceeded tolerance at \(percentText) differing pixels)."
+            }
             handleFailure(FailureContext(
                 message: message,
                 referenceImage: referenceImage,
@@ -211,9 +232,9 @@ enum SnapshotValidator {
             return nil
         }
 
-        let format = UIGraphicsImageRendererFormat()
+        let format = UIGraphicsImageRendererFormat.default()
+        format.preferredRange = .standard
         format.opaque = false
-        format.scale = 0
 
         let renderer = UIGraphicsImageRenderer(size: bounds.size, format: format)
         return renderer.image { context in
@@ -260,9 +281,9 @@ enum SnapshotValidator {
             return nil
         }
 
-        let format = UIGraphicsImageRendererFormat()
+        let format = UIGraphicsImageRendererFormat.default()
+        format.preferredRange = .standard
         format.opaque = false
-        format.scale = 0
 
         let renderer = UIGraphicsImageRenderer(size: bounds.size, format: format)
         return renderer.image { _ in
@@ -281,6 +302,36 @@ enum SnapshotValidator {
 
 // MARK: - Paths & I/O
 
+@MainActor
+extension SnapshotValidator {
+
+    static func buildFileName(
+        snapshot: String,
+        identifier: String?,
+        isDeviceAgnostic: Bool,
+        shouldIgnoreScale: Bool,
+        device: SnapshotDeviceContext = .current
+    ) -> String {
+        var name = snapshot
+        if let identifier, !identifier.isEmpty {
+            name += "_\(identifier)"
+        }
+
+        if isDeviceAgnostic {
+            let width = Int(device.screenSize.width.rounded())
+            let height = Int(device.screenSize.height.rounded())
+            name += "_\(device.model)_\(device.osVersion)_\(width)x\(height)"
+            name = normalizeFileName(name)
+            name += "@\(Int(device.screenScale.rounded()))x"
+        } else if !shouldIgnoreScale {
+            name = normalizeFileName(name)
+            name += "@\(Int(device.screenScale.rounded()))x"
+        }
+
+        return "\(name).png"
+    }
+}
+
 private extension SnapshotValidator {
 
     static func savePNG(_ image: UIImage, to path: String) throws {
@@ -295,32 +346,6 @@ private extension SnapshotValidator {
     static func buildPath(directory: String, folder: String, fileName: String) -> String {
         let folderPath = (directory as NSString).appendingPathComponent(folder)
         return (folderPath as NSString).appendingPathComponent(fileName)
-    }
-
-    @MainActor
-    static func buildFileName(
-        snapshot: String,
-        identifier: String?,
-        isDeviceAgnostic: Bool,
-        shouldIgnoreScale: Bool
-    ) -> String {
-        var name = snapshot
-        if let identifier, !identifier.isEmpty {
-            name += "_\(identifier)"
-        }
-
-        if isDeviceAgnostic {
-            let device = UIDevice.current
-            let screenSize = UIScreen.main.bounds.size
-            name += "_\(device.model)_\(device.systemVersion)_\(Int(screenSize.width))x\(Int(screenSize.height))"
-            name = normalizeFileName(name)
-            name += "@\(Int(UIScreen.main.scale))x"
-        } else if !shouldIgnoreScale {
-            name = normalizeFileName(name)
-            name += "@\(Int(UIScreen.main.scale))x"
-        }
-
-        return "\(name).png"
     }
 
     static func normalizeFileName(_ name: String) -> String {

@@ -7,9 +7,10 @@
 //
 
 import CoreGraphics
+import Foundation
 import UIKit
 
-enum SnapshotComparisonResult {
+enum SnapshotComparisonResult: Equatable, Sendable {
     case equal
     case differentSizes(reference: CGSize, captured: CGSize)
     case differentPixels(diffPercentage: CGFloat)
@@ -17,6 +18,8 @@ enum SnapshotComparisonResult {
 }
 
 enum SnapshotImageComparator {
+
+    private static let sRGBColorSpace = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
 
     static func compare(
         reference: UIImage,
@@ -37,19 +40,25 @@ enum SnapshotImageComparator {
             )
         }
 
-        guard let refBytes = extractRGBABytes(from: refCG),
-              let capBytes = extractRGBABytes(from: capCG) else {
+        let pixelCount = width * height
+        guard pixelCount > 0 else {
+            return .equal
+        }
+
+        guard let refBuffer = extractRGBABuffer(from: refCG) else {
             return .invalidImage
         }
+        defer { free(refBuffer) }
 
-        if overallTolerance == 0, perPixelTolerance == 0 {
-            return refBytes == capBytes ? .equal : .differentPixels(diffPercentage: 1.0)
+        guard let capBuffer = extractRGBABuffer(from: capCG) else {
+            return .invalidImage
         }
+        defer { free(capBuffer) }
 
-        return comparePixelBuffers(
-            reference: refBytes,
-            captured: capBytes,
-            pixelCount: width * height,
+        return compareBuffers(
+            reference: refBuffer,
+            captured: capBuffer,
+            pixelCount: pixelCount,
             perPixelTolerance: perPixelTolerance,
             overallTolerance: overallTolerance
         )
@@ -60,7 +69,8 @@ enum SnapshotImageComparator {
             width: max(reference.size.width, captured.size.width),
             height: max(reference.size.height, captured.size.height)
         )
-        let format = UIGraphicsImageRendererFormat()
+        let format = UIGraphicsImageRendererFormat.default()
+        format.preferredRange = .standard
         format.opaque = true
         format.scale = max(reference.scale, captured.scale)
 
@@ -80,78 +90,158 @@ enum SnapshotImageComparator {
 
     // MARK: - Private
 
-    private static func extractRGBABytes(from cgImage: CGImage) -> [UInt8]? {
-        let width = cgImage.width
-        let height = cgImage.height
-        let bytesPerRow = width * 4
-        let totalBytes = height * bytesPerRow
-        guard totalBytes > 0 else {
-            return []
-        }
-
-        var bytes = [UInt8](repeating: 0, count: totalBytes)
-        let colorSpace = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
-        let bitmapInfo = CGImageAlphaInfo.premultipliedLast.rawValue
-
-        let drew = bytes.withUnsafeMutableBytes { ptr -> Bool in
-            guard let context = CGContext(
-                data: ptr.baseAddress,
-                width: width,
-                height: height,
-                bitsPerComponent: 8,
-                bytesPerRow: bytesPerRow,
-                space: colorSpace,
-                bitmapInfo: bitmapInfo
-            ) else {
-                return false
-            }
-            context.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
-            return true
-        }
-
-        return drew ? bytes : nil
-    }
-
-    private static func comparePixelBuffers(
-        reference: [UInt8],
-        captured: [UInt8],
+    private static func compareBuffers(
+        reference: UnsafeMutableRawPointer,
+        captured: UnsafeMutableRawPointer,
         pixelCount: Int,
         perPixelTolerance: CGFloat,
         overallTolerance: CGFloat
     ) -> SnapshotComparisonResult {
-        var diffPixelCount = 0
+        if memcmp(reference, captured, pixelCount * 4) == 0 {
+            return .equal
+        }
+        if overallTolerance == 0, perPixelTolerance == 0 {
+            return .differentPixels(diffPercentage: 1.0)
+        }
 
-        for index in 0 ..< pixelCount {
-            let offset = index * 4
-            let refRed = reference[offset]
-            let refGreen = reference[offset + 1]
-            let refBlue = reference[offset + 2]
-            let refAlpha = reference[offset + 3]
+        if perPixelTolerance >= 1 {
+            return .equal
+        }
 
-            let capRed = captured[offset]
-            let capGreen = captured[offset + 1]
-            let capBlue = captured[offset + 2]
-            let capAlpha = captured[offset + 3]
+        // Integer channel deltas satisfy delta / 256 <= tolerance up to floor(tolerance * 256).
+        var comparator = PixelBufferComparator(
+            pixelCount: pixelCount,
+            maxDifference: perPixelTolerance > 0 ? UInt64(perPixelTolerance * 256) : 0,
+            overallTolerance: overallTolerance
+        )
+        return comparator.compare(reference: reference, captured: captured)
+    }
 
-            if refRed == capRed, refGreen == capGreen, refBlue == capBlue, refAlpha == capAlpha {
-                continue
-            }
+    private static func extractRGBABuffer(from cgImage: CGImage) -> UnsafeMutableRawPointer? {
+        let width = cgImage.width
+        let height = cgImage.height
+        let bytesPerRow = width * 4
+        let totalBytes = height * bytesPerRow
+        guard let buffer = calloc(1, totalBytes) else {
+            return nil
+        }
 
-            let withinPixelTolerance: Bool = if perPixelTolerance == 0 {
-                false
-            } else {
-                CGFloat(abs(Int(refRed) - Int(capRed))) / 256.0 <= perPixelTolerance &&
-                    CGFloat(abs(Int(refGreen) - Int(capGreen))) / 256.0 <= perPixelTolerance &&
-                    CGFloat(abs(Int(refBlue) - Int(capBlue))) / 256.0 <= perPixelTolerance &&
-                    CGFloat(abs(Int(refAlpha) - Int(capAlpha))) / 256.0 <= perPixelTolerance
-            }
+        let bitmapInfo = CGImageAlphaInfo.premultipliedLast.rawValue
+        guard let context = CGContext(
+            data: buffer,
+            width: width,
+            height: height,
+            bitsPerComponent: 8,
+            bytesPerRow: bytesPerRow,
+            space: sRGBColorSpace,
+            bitmapInfo: bitmapInfo
+        ) else {
+            free(buffer)
+            return nil
+        }
 
-            if !withinPixelTolerance {
-                diffPixelCount += 1
+        context.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
+        return buffer
+    }
+}
+
+private struct PixelBufferComparator {
+
+    private static let chunkPairs = 16
+
+    let pixelCount: Int
+    let totalPixels: CGFloat
+    let maxDifference: UInt64
+    let overallTolerance: CGFloat
+    var diffPixelCount = 0
+
+    init(pixelCount: Int, maxDifference: UInt64, overallTolerance: CGFloat) {
+        self.pixelCount = pixelCount
+        totalPixels = CGFloat(pixelCount)
+        self.maxDifference = maxDifference
+        self.overallTolerance = overallTolerance
+    }
+
+    private var diffPercentage: CGFloat {
+        CGFloat(diffPixelCount) / totalPixels
+    }
+
+    mutating func compare(
+        reference: UnsafeMutableRawPointer,
+        captured: UnsafeMutableRawPointer
+    ) -> SnapshotComparisonResult {
+        // calloc aligns both buffers for UInt64. Leave any final unpaired pixel outside the binding.
+        let pairCount = pixelCount / 2
+        if pairCount > 0 {
+            let refPairs = reference.bindMemory(to: UInt64.self, capacity: pairCount)
+            let capPairs = captured.bindMemory(to: UInt64.self, capacity: pairCount)
+            if exceedsTolerance(refPairs, capPairs, pairCount: pairCount) {
+                return .differentPixels(diffPercentage: diffPercentage)
             }
         }
 
-        let percent = CGFloat(diffPixelCount) / CGFloat(pixelCount)
-        return percent > overallTolerance ? .differentPixels(diffPercentage: percent) : .equal
+        if !pixelCount.isMultiple(of: 2) {
+            let offset = pairCount * MemoryLayout<UInt64>.stride
+            let refPixel = reference.load(fromByteOffset: offset, as: UInt32.self)
+            let capPixel = captured.load(fromByteOffset: offset, as: UInt32.self)
+            if pixelExceedsTolerance(UInt64(refPixel), UInt64(capPixel)) {
+                return .differentPixels(diffPercentage: diffPercentage)
+            }
+        }
+        return .equal
+    }
+
+    private mutating func exceedsTolerance(
+        _ reference: UnsafePointer<UInt64>,
+        _ captured: UnsafePointer<UInt64>,
+        pairCount: Int
+    ) -> Bool {
+        var index = 0
+        while index < pairCount {
+            let count = min(Self.chunkPairs, pairCount - index)
+            let end = index + count
+            if memcmp(reference + index, captured + index, count * MemoryLayout<UInt64>.stride) == 0 {
+                index = end
+                continue
+            }
+
+            while index < end {
+                let refPair = reference[index]
+                let capPair = captured[index]
+                index &+= 1
+                if refPair == capPair {
+                    continue
+                }
+
+                // iOS is little-endian. Check the low pixel first and stop at the first excess.
+                if pixelExceedsTolerance(refPair & 0xFFFF_FFFF, capPair & 0xFFFF_FFFF) ||
+                    pixelExceedsTolerance(refPair &>> 32, capPair &>> 32) {
+                    return true
+                }
+            }
+        }
+        return false
+    }
+
+    private mutating func pixelExceedsTolerance(_ reference: UInt64, _ captured: UInt64) -> Bool {
+        if reference == captured {
+            return false
+        }
+        if maxDifference > 0, pixelsMatch(reference, captured) {
+            return false
+        }
+        diffPixelCount &+= 1
+        return diffPercentage > overallTolerance
+    }
+
+    private func pixelsMatch(_ reference: UInt64, _ captured: UInt64) -> Bool {
+        // Shift [-limit, limit] to [0, 2 * limit]. Smaller deltas wrap above the upper bound.
+        let limit = maxDifference
+        let upperBound = limit &* 2
+        let delta0 = ((reference & 0xFF) &- (captured & 0xFF)) &+ limit
+        let delta1 = (((reference &>> 8) & 0xFF) &- ((captured &>> 8) & 0xFF)) &+ limit
+        let delta2 = (((reference &>> 16) & 0xFF) &- ((captured &>> 16) & 0xFF)) &+ limit
+        let delta3 = ((reference &>> 24) &- (captured &>> 24)) &+ limit
+        return delta0 <= upperBound && delta1 <= upperBound && delta2 <= upperBound && delta3 <= upperBound
     }
 }
